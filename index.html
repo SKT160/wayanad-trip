@@ -72,9 +72,8 @@
   .chip{min-height:52px;border-radius:9px;border:none;background:transparent;color:var(--ink);
     font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;
     transition:background .18s ease,box-shadow .18s ease}
-  .chipcar{display:inline-flex;align-items:center;background:#fff;border-radius:999px;
-    padding:4px 8px;box-shadow:0 1px 4px rgba(0,0,0,.10);flex:0 0 auto}
-  .chipcar svg{width:36px;height:21px;display:block}
+  .chipcar{display:inline-flex;align-items:center;flex:0 0 auto}
+  .chipcar svg{width:40px;height:23px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
   .chip[aria-pressed="true"]{background:#fff;font-weight:600;
     box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04)}
   @media (prefers-reduced-motion: reduce){.chip{transition:none}}
@@ -96,10 +95,9 @@
   .carcard:first-of-type{border-top:none;padding-top:8px}
   .carcard:last-of-type{padding-bottom:4px}
   .carcard.stale{opacity:.55}
-  .bigpin{width:52px;height:52px;border-radius:50%;flex:0 0 auto;background:#fff;
-    border:3px solid #C7C7CC;box-shadow:0 2px 7px rgba(0,0,0,.14);
-    display:flex;align-items:center;justify-content:center}
-  .bigpin svg{width:40px;height:23px;display:block}
+  .bigpin{width:52px;flex:0 0 auto;padding-top:3px;
+    display:flex;align-items:flex-start;justify-content:center}
+  .bigpin svg{width:48px;height:28px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.20))}
   .carbody{flex:1;min-width:0}
   .carname{font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
   .carmeta{color:var(--muted);font-size:14px;line-height:1.55;margin-top:2px}
@@ -146,9 +144,8 @@
   /* Leaflet markers */
   .carmarker{background:transparent;border:none}
   .carmarker .pinwrap{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
-  .carmarker .mpin{width:50px;height:50px;border-radius:50%;background:#fff;
-    border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center}
-  .carmarker .mpin svg{width:38px;height:22px;display:block}
+  .carmarker .mpin{display:flex;align-items:center;justify-content:center}
+  .carmarker .mpin svg{width:48px;height:28px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
   .carmarker .mlabel{margin-top:3px;background:rgba(255,255,255,.92);color:#1C1C1E;font-size:12px;font-weight:600;
     padding:2px 9px;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.18);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
   .carmarker.stale .mpin{opacity:.82}
@@ -413,16 +410,17 @@ var TRIP_STOPS = [
   { day:"mon", time:"8–9 PM", start:1200, end:1260, name:"Reach home", note:"" }
 ];
 var CAR_COLORS = {1:"#F23327", 2:"#007AFF", 3:"#8792A2"};
-/* Car identity is the car itself: Car 1 red, Car 2 blue, Car 3 silver.
-   Silver gets a darker outline + ring so it reads clearly on the light map. */
+/* Car identity is the car itself, no circle around it: Car 1 red,
+   Car 2 blue, Car 3 silver. Silver keeps a darker outline so it
+   reads clearly on the light map. */
 var CAR_STYLE = {
-  1:{ body:"#F23327", dark:"#A61E14", ring:"#F23327" },
-  2:{ body:"#007AFF", dark:"#004E9E", ring:"#007AFF" },
-  3:{ body:"#C9D1DB", dark:"#5F6B7A", ring:"#8792A2" }
+  1:{ body:"#F23327", dark:"#A61E14" },
+  2:{ body:"#007AFF", dark:"#004E9E" },
+  3:{ body:"#C9D1DB", dark:"#5F6B7A" }
 };
 function carIconSvg(carNum, muted){
   var s = (muted || !CAR_STYLE[carNum])
-    ? { body:"#D4D8DE", dark:"#8E959F", ring:"#C7C7CC" } : CAR_STYLE[carNum];
+    ? { body:"#D4D8DE", dark:"#8E959F" } : CAR_STYLE[carNum];
   return '<svg viewBox="0 0 48 28" aria-hidden="true" focusable="false">' +
     '<ellipse cx="24" cy="25" rx="17.5" ry="1.9" fill="rgba(28,28,30,.16)"/>' +
     '<path d="M4.8 20.2 L6 14.8 Q6.6 12.6 10.2 11.9 L15.2 6.9 Q16.3 5.6 18.8 5.6 L28.8 5.6 ' +
@@ -441,9 +439,6 @@ function carIconSvg(carNum, muted){
     '<circle cx="14.5" cy="21.6" r="1.9" fill="#E9EDF2"/>' +
     '<circle cx="33.5" cy="21.6" r="1.9" fill="#E9EDF2"/>' +
     '</svg>';
-}
-function carRingColor(carNum, muted){
-  return (muted || !CAR_STYLE[carNum]) ? "#C7C7CC" : CAR_STYLE[carNum].ring;
 }
 function carDisplayName(car){
   return /car\s*\d/i.test(car.name) ? car.name : ("Car " + car.car + " · " + car.name);
@@ -1201,7 +1196,7 @@ function handleMessage(msg){
 /* ---------- Markers + cards ---------- */
 function markerIcon(car, stale){
   return L.divIcon({ className:"carmarker"+(stale?" stale":""), iconSize:[0,0],
-    html:'<div class="pinwrap"><div class="mpin" style="border-color:'+carRingColor(car.car, stale)+'">'+
+    html:'<div class="pinwrap"><div class="mpin">'+
          carIconSvg(car.car, stale)+'</div>'+
          '<div class="mlabel">'+esc(carDisplayName(car))+(car.mine?" (you)":"")+'</div></div>' });
 }
@@ -1238,7 +1233,7 @@ function renderCars(){
       : stale ? "Updated "+fmtAgo(car.ts)+" · may be paused / no network"
       : "Updated "+fmtAgo(car.ts);
     return '<div class="carcard'+((stale||car.stopped)?" stale":"")+'" data-carid="'+esc(car.id)+'">'+
-      '<div class="bigpin" style="border-color:'+carRingColor(car.car, stale||car.stopped)+'">'+
+      '<div class="bigpin">'+
         carIconSvg(car.car, stale||car.stopped)+'</div>'+
       '<div class="carbody"><div class="carname">'+esc(carDisplayName(car))+(car.demo?' <small style="color:var(--muted);font-weight:600">(demo)</small>':"")+'</div>'+
       '<div class="carmeta">'+bits.join(" · ")+'<br><span class="ago">'+status+'</span></div>'+
@@ -1251,7 +1246,7 @@ function renderCars(){
     if(matches.length){
       html += matches.map(cardHtml).join("");
     } else {
-      html += '<div class="carcard stale"><div class="bigpin" style="border-color:'+carRingColor(n,false)+'">'+
+      html += '<div class="carcard stale"><div class="bigpin">'+
         carIconSvg(n, false)+'</div>'+
         '<div class="carbody"><div class="carname">Car '+n+'</div>'+
         '<div class="carmeta">Not joined yet · waiting for them to open the invite link and tap Start</div></div></div>';
