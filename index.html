@@ -147,8 +147,23 @@
   .carmarker .mpin{display:flex;align-items:center;justify-content:center}
   .carmarker .mpin svg{width:48px;height:28px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
   .carmarker .mlabel{margin-top:3px;background:rgba(255,255,255,.92);color:#1C1C1E;font-size:12px;font-weight:600;
-    padding:2px 9px;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.18);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+    padding:2px 9px;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.18);white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+  .carmarker .mlabel.over{background:var(--danger);color:#fff;font-weight:800;
+    box-shadow:0 2px 10px rgba(255,59,48,.55)}
   .carmarker.stale .mpin{opacity:.82}
+  .carmeta .speedover{color:var(--danger);font-weight:800}
+  /* Overspeed warning — iOS-style banner over the top of the page */
+  .speedwarning{position:fixed;left:12px;right:12px;z-index:1200;
+    top:calc(12px + env(safe-area-inset-top,0px));
+    max-width:640px;margin:0 auto;background:rgba(255,59,48,.96);color:#fff;
+    border-radius:20px;padding:16px 18px;text-align:center;
+    box-shadow:0 10px 34px rgba(255,59,48,.45),0 2px 10px rgba(0,0,0,.22);
+    opacity:0;transform:translateY(-16px);pointer-events:none;
+    transition:opacity .25s ease,transform .25s ease}
+  .speedwarning.show{opacity:1;transform:none}
+  .speedwarning .sw-main{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .speedwarning .sw-sub{font-size:14px;font-weight:600;opacity:.92;margin-top:3px}
+  @media (prefers-reduced-motion: reduce){.speedwarning{transition:none;transform:none}}
   .stopmarker{background:transparent;border:none}
   .stopmarker .spin{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
   .stopmarker .sdot{width:15px;height:15px;border-radius:50%;background:var(--amber);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.30)}
@@ -305,6 +320,10 @@
 </style>
 </head>
 <body>
+<div class="speedwarning" id="speedWarning" role="alert" aria-hidden="true">
+  <div class="sw-main" id="speedWarningMain">⚠ Slow down</div>
+  <div class="sw-sub">Above 100 km/h — ease off the accelerator</div>
+</div>
 <div class="wrap">
   <header>
     <div class="appicon" aria-hidden="true">
@@ -426,6 +445,7 @@
       <li>In forest areas network may drop and cars freeze on the map. Normal — wait at the next trip stop if needed.</li>
       <li>Arrived at a stop? Tap <b>Mark reached</b> on that stop (or on the Next stop card) — the other cars see ✓ for your car. Tapped by mistake? Tap it again to undo.</li>
       <li>Need directions? Tap <b>Navigate</b> on the Next stop card, any stop, the base, or another car — the route, remaining distance, ETA and turn-by-turn steps appear <b>in this page</b> on the same map. No Google Maps or other app opens. Tap <b>End</b> to clear the route. Road routes need internet; in forest areas with no network you will see a direct direction line until the route loads.</li>
+      <li>Your speed shows under <b>your own car only</b> on the map — other cars see just your car icon and name, never your speed. If <b>your</b> car crosses <b>100 km/h</b>, a red <b>“Slow down”</b> warning appears on your phone (with vibration) until you drop below 95 km/h.</li>
       <li>Trip over? Tap <b>Stop sharing</b>, then <b>Log out / reset</b>.</li>
     </ol>
     <p style="margin-top:14px">Tip for tonight: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location.</p>
@@ -529,6 +549,44 @@ function carDisplayName(car){
 function carMarkerLabel(car){
   var n = String(car.name || "").trim();
   return n || ("Car " + car.car);
+}
+/* ---------- Speed ----------
+   Speed comes from GPS coords.speed when the phone provides it, else it
+   is computed from position changes. Either way it is smoothed so GPS
+   jitter does not make the number jump around, and anything under
+   3 km/h reads as 0 (stationary). Unknown speed shows nothing. */
+var SPEED_LIMIT_KMH = 100;   /* warn above this */
+var SPEED_CLEAR_KMH = 95;    /* warning clears below this (hysteresis) */
+function speedDisplayKmh(car){
+  if(!car || typeof car.speedKmh !== "number" || !isFinite(car.speedKmh)) return null;
+  var v = Math.round(car.speedKmh);
+  return v < 3 ? 0 : v;
+}
+function carIsLive(car){
+  return !!(car && !car.stopped && !car.lastKnown && (Date.now() - car.ts <= 90000));
+}
+function smoothSpeedKmh(prevSmoothed, rawKmh, alpha){
+  if(prevSmoothed == null || !isFinite(prevSmoothed)) return rawKmh;
+  var v = prevSmoothed + alpha * (rawKmh - prevSmoothed);
+  if(rawKmh === 0 && v < 4) return 0;
+  return v < 2 ? 0 : v;
+}
+/* prevFix: {lat,lng,ts} of an earlier fix, or null.
+   gpsSpeedKmh: coords.speed converted, or null when the phone gives none. */
+function speedFromFix(prevFix, lat, lng, ts, acc, gpsSpeedKmh, prevSmoothed){
+  if(typeof gpsSpeedKmh === "number" && isFinite(gpsSpeedKmh) && gpsSpeedKmh >= 0){
+    return smoothSpeedKmh(prevSmoothed, gpsSpeedKmh < 2 ? 0 : gpsSpeedKmh, 0.55);
+  }
+  if(!prevFix) return null;
+  var dt = (ts - prevFix.ts) / 1000;
+  if(dt > 30) return null;              /* gap too long — speed unknown again */
+  if(dt < 1) return prevSmoothed;       /* too soon to measure movement */
+  var distM = haversineKm(prevFix.lat, prevFix.lng, lat, lng) * 1000;
+  var raw = distM / dt * 3.6;
+  if(raw > 180) return prevSmoothed;    /* GPS jump — ignore this fix */
+  if(distM < 6) raw = 0;                /* standing still / jitter */
+  else if(acc && distM < acc * 0.5 && raw < 8) raw = 0;
+  return smoothSpeedKmh(prevSmoothed, raw, 0.35);
 }
 document.querySelectorAll("[data-chipcar]").forEach(function(el){
   el.innerHTML = carIconSvg(parseInt(el.getAttribute("data-chipcar"), 10), false);
@@ -1105,6 +1163,8 @@ var myCar = session.car;
 var hasFreshPos = false, lastGpsAt = 0, lastWatchStartedAt = 0, lastSessionPosSave = 0;
 var sharing = false, watchId = null, heartbeat = null, wakeLock = null;
 var myPos = null, lastPublishAt = 0, batteryLevel = null, followMe = false;
+var mySpeedFix = null, mySmoothedSpeedKmh = null;
+var speedWarnActive = false, lastSpeedAlertAt = 0, notificationAsked = false;
 var cars = {};           // id -> car record
 var seen = {};           // dedupe sender+ts
 var clients = [], connectedCount = 0;
@@ -1240,10 +1300,12 @@ function publishPos(force){
   var now = Date.now();
   if(!force && now-lastPublishAt < 5000) return;
   lastPublishAt = now;
+  /* Speed is owner-only — it is deliberately NOT broadcast, so other
+     phones never receive it. Only position goes out. */
   publish({
     type:"pos", id:myId, car:myCar, name:myName(),
     lat:myPos.lat, lng:myPos.lng, acc:myPos.acc,
-    speedKmh:myPos.speedKmh, battery:batteryLevel, ts:now,
+    battery:batteryLevel, ts:now,
     checkins:session.checkins, checkinRemoved:session.checkinRemoved
   });
 }
@@ -1271,10 +1333,13 @@ function handleMessage(msg){
   var car = cars[msg.id] || { id:msg.id };
   car.car = [1,2,3].indexOf(msg.car)>=0 ? msg.car : 1;
   car.name = String(msg.name||("Car "+car.car)).slice(0,24);
+  var msgTs = msg.ts || Date.now();
+  /* Speed is owner-only: ignore any speed field an older version may
+     send, and never derive another car's speed from its positions. */
+  car.speedKmh = null;
   car.lat=msg.lat; car.lng=msg.lng; car.acc=msg.acc;
-  car.speedKmh = (typeof msg.speedKmh==="number") ? msg.speedKmh : null;
   car.battery = (typeof msg.battery==="number") ? msg.battery : null;
-  car.ts = msg.ts || Date.now();
+  car.ts = msgTs;
   car.stopped=false; car.demo=false; car.mine=false; car.lastKnown=false;
   cars[msg.id]=car;
   updateMarker(car); renderCars();
@@ -1282,10 +1347,18 @@ function handleMessage(msg){
 
 /* ---------- Markers + cards ---------- */
 function markerIcon(car, stale){
+  /* Car icon + entered name. Speed is private to the car owner: only
+     MY car (and local demo cars) show "· 72 km/h" — other cars never
+     show speed. Hidden when stale/stopped/last-known so an old number
+     never looks current; above 100 km/h my label turns red. */
+  var live = !stale && !car.stopped && !car.lastKnown;
+  var kmh = (live && (car.mine || car.demo)) ? speedDisplayKmh(car) : null;
+  var over = kmh != null && kmh > SPEED_LIMIT_KMH;
+  var label = carMarkerLabel(car) + (kmh == null ? "" : " · " + kmh + " km/h");
   return L.divIcon({ className:"carmarker"+(stale?" stale":""), iconSize:[0,0],
     html:'<div class="pinwrap"><div class="mpin">'+
          carIconSvg(car.car, stale)+'</div>'+
-         '<div class="mlabel">'+esc(carMarkerLabel(car))+'</div></div>' });
+         '<div class="mlabel'+(over ? " over" : "")+'">'+esc(label)+'</div></div>' });
 }
 function updateMarker(car){
   if(!map) return;
@@ -1311,7 +1384,13 @@ function renderCars(){
     if(car.mine) bits.push("<b>You</b>");
     else if(fromMe!=null) bits.push("<b>"+fmtDist(fromMe)+"</b> from you");
     bits.push("<b>"+fmtDist(toResort)+"</b> to Base · Sagar View Resort");
-    if(car.speedKmh!=null) bits.push("<b>"+Math.round(car.speedKmh)+" km/h</b>");
+    /* Speed is owner-only: my row (and demo rows) show it, others never do. */
+    var kmh = (carIsLive(car) && (car.mine || car.demo)) ? speedDisplayKmh(car) : null;
+    if(kmh != null){
+      bits.push(kmh > SPEED_LIMIT_KMH
+        ? '<b class="speedover">⚠ '+kmh+' km/h</b>'
+        : "<b>"+kmh+" km/h</b>");
+    }
     if(car.battery!=null) bits.push("Battery <b>"+car.battery+"%</b>");
     var status = (car.lastKnown && car.mine && !sharing)
         ? "Last known location · "+fmtAgo(car.ts)+" · not sharing now"
@@ -1343,6 +1422,9 @@ function renderCars(){
 }
 /* Refresh "x sec ago" + stale state every 5s without rebuilding links too often */
 setInterval(function(){
+  /* No fresh GPS for 30 s — the overspeed banner must not linger on
+     an old speed reading. */
+  if(speedWarnActive && (!sharing || Date.now() - lastGpsAt > 30000)) clearSpeedWarning();
   var changed=false;
   allCars().forEach(function(car){
     var stale = car.stopped || (Date.now()-car.ts > 90000);
@@ -1414,6 +1496,58 @@ function setShareUI(){
   renderSession();
   renderNextStop(true);
 }
+/* ---------- Overspeed warning (my car only) ----------
+   Above 100 km/h: red banner stays on screen, phone vibrates, and a
+   system notification fires if permission was already granted.
+   Vibration/notification repeat at most once per 30 s. The banner
+   clears only below 95 km/h, so it does not flicker around 100.
+   Speed is owner-only, so this warning exists only on the driver's
+   own phone; other cars' speeds are never shown or received. */
+function fireSpeedAlert(kmh){
+  lastSpeedAlertAt = Date.now();
+  if(navigator.vibrate){
+    try{ navigator.vibrate([220, 110, 220, 110, 320]); }catch(e){}
+  }
+  if(!window.Notification || Notification.permission !== "granted") return;
+  var title = "Slow down";
+  var opts = { body:"You are at " + kmh + " km/h — above 100 km/h. Slow down.",
+               tag:"wayanad-overspeed", renotify:true };
+  function direct(){ try{ new Notification(title, opts); }catch(e){} }
+  if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+    navigator.serviceWorker.getRegistration().then(function(reg){
+      if(reg && reg.showNotification) return reg.showNotification(title, opts);
+      direct();
+    }).catch(direct);
+  } else direct();
+}
+function clearSpeedWarning(){
+  speedWarnActive = false;
+  lastSpeedAlertAt = 0;
+  var el = $("speedWarning");
+  el.classList.remove("show");
+  el.setAttribute("aria-hidden", "true");
+}
+function updateSpeedWarning(speedKmh){
+  if(!sharing || typeof speedKmh !== "number" || !isFinite(speedKmh)) return;
+  var kmh = Math.round(speedKmh);
+  if(kmh > SPEED_LIMIT_KMH){
+    var el = $("speedWarning");
+    $("speedWarningMain").textContent = "⚠ Slow down — " + kmh + " km/h";
+    el.classList.add("show");
+    el.setAttribute("aria-hidden", "false");
+    if(!speedWarnActive){
+      speedWarnActive = true;
+      fireSpeedAlert(kmh);
+    } else if(Date.now() - lastSpeedAlertAt >= 30000){
+      fireSpeedAlert(kmh);
+    }
+  } else if(kmh < SPEED_CLEAR_KMH){
+    if(speedWarnActive) clearSpeedWarning();
+  } else if(speedWarnActive){
+    /* 95–100 km/h: keep the banner up (hysteresis), just refresh speed. */
+    $("speedWarningMain").textContent = "⚠ Slow down — " + kmh + " km/h";
+  }
+}
 function requestWakeLock(){
   /* Screen Wake Lock: Android Chrome + iOS 16.4+ Safari. Older iOS has no
      wakeLock API — feature-check and carry on; sharing still works while
@@ -1455,8 +1589,15 @@ function onPosition(pos){
   hasFreshPos = true;
   lastGpsAt = Date.now();
   var c=pos.coords;
+  var gpsSpeedKmh = (c.speed!=null && c.speed>=0) ? c.speed*3.6 : null;
+  mySmoothedSpeedKmh = speedFromFix(mySpeedFix, c.latitude, c.longitude, lastGpsAt,
+    Math.round(c.accuracy||0), gpsSpeedKmh, mySmoothedSpeedKmh);
+  if(!mySpeedFix || lastGpsAt - mySpeedFix.ts >= 2000){
+    mySpeedFix = { lat:c.latitude, lng:c.longitude, ts:lastGpsAt };
+  }
   myPos={ lat:c.latitude, lng:c.longitude, acc:Math.round(c.accuracy||0),
-          speedKmh:(c.speed!=null && c.speed>=0) ? c.speed*3.6 : null };
+          speedKmh:mySmoothedSpeedKmh };
+  updateSpeedWarning(mySmoothedSpeedKmh);
   var me = cars[myId] || { id:myId };
   me.car=myCar; me.name=myName(); me.lat=myPos.lat; me.lng=myPos.lng;
   me.speedKmh=myPos.speedKmh; me.battery=batteryLevel; me.ts=Date.now();
@@ -1506,7 +1647,19 @@ function startSharing(auto){
   session.name = $("nameInput").value.trim().slice(0,24);
   session.sharing = true;
   saveSession();
+  if(!sharing){ mySpeedFix = null; mySmoothedSpeedKmh = null; clearSpeedWarning(); }
   sharing = true; setShareUI(); requestWakeLock();
+  /* Ask once, on the user's Start tap (never on page load), so the
+     "Slow down" system notification can fire if they cross 100 km/h.
+     The in-page banner + vibration work even if they decline. */
+  if(!auto && !notificationAsked && window.Notification &&
+     Notification.permission === "default"){
+    notificationAsked = true;
+    try{
+      var permReq = Notification.requestPermission();
+      if(permReq && permReq.catch) permReq.catch(function(){});
+    }catch(e){}
+  }
   if(typeof navStopWatch === "function") navStopWatch(); /* sharing watch now feeds navigation */
   startWatch();
   if(heartbeat) clearInterval(heartbeat);
@@ -1521,6 +1674,9 @@ function stopSharing(announce){
     publish({ type:"stop", id:myId, car:myCar, name:myName(), ts:Date.now() });
   }
   sharing=false;
+  clearSpeedWarning();
+  mySpeedFix = null; mySmoothedSpeedKmh = null;
+  if(navigator.vibrate){ try{ navigator.vibrate(0); }catch(e){} }
   session.sharing=false; saveSession();
   if(watchId!=null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
   if(heartbeat){ clearInterval(heartbeat); heartbeat=null; }
@@ -2135,14 +2291,21 @@ $("demoBtn").addEventListener("click", function(){
     renderCars(); refreshCheckinUI(); return;
   }
   btn.setAttribute("aria-pressed","true"); btn.textContent="Stop demo cars";
-  var t2=0.18, t3=0.10;
+  var t2=0.18, t3=0.10, demoTick=0;
+  /* Demo speeds are local preview only. Demo Car 2 occasionally crosses
+     100 km/h so the red speed label can be seen — no banner/vibration,
+     those are only for your real car. */
+  var DEMO_SPEED_2=[88,92,97,103,106,102,96,90,85,82,86,90,94,89,84,87];
   function tick(){
     t2=Math.min(0.98,t2+0.004); t3=Math.min(0.98,t3+0.0032);
-    [[ "demo-2",2,"Demo Car 2",t2,86,54 ],[ "demo-3",3,"Demo Car 3",t3,72,38 ]].forEach(function(d){
+    var speed2=DEMO_SPEED_2[demoTick % DEMO_SPEED_2.length];
+    var speed3=72+Math.round(Math.random()*8-4);
+    demoTick++;
+    [[ "demo-2",2,"Demo Car 2",t2,speed2,54 ],[ "demo-3",3,"Demo Car 3",t3,speed3,38 ]].forEach(function(d){
       var p=demoPoint(d[3]);
       var car=cars[d[0]]||{id:d[0]};
       car.car=d[1]; car.name=d[2]; car.lat=p[0]; car.lng=p[1];
-      car.speedKmh=d[4]+Math.round(Math.random()*8-4); car.battery=d[5];
+      car.speedKmh=d[4]; car.battery=d[5];
       car.ts=Date.now(); car.stopped=false; car.demo=true; car.mine=false;
       cars[d[0]]=car; updateMarker(car);
     });
