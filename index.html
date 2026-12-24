@@ -322,7 +322,7 @@
 <body>
 <div class="speedwarning" id="speedWarning" role="alert" aria-hidden="true">
   <div class="sw-main" id="speedWarningMain">⚠ Slow down</div>
-  <div class="sw-sub" id="speedWarningSub">Above 100 km/h — ease off the accelerator</div>
+  <div class="sw-sub" id="speedWarningSub">“Slow ah ponga, yenna avasaram!” · Above 100 km/h</div>
 </div>
 <div class="wrap">
   <header>
@@ -387,6 +387,7 @@
     <button class="btn small" id="followBtn" type="button" aria-pressed="false">Follow me</button>
     <button class="btn small" id="demoBtn" type="button" aria-pressed="false">Try demo cars</button>
     <button class="btn small danger" id="speedDemoBtn" type="button">Preview Slow down warning</button>
+    <button class="btn small" id="voiceWarnBtn" type="button" aria-pressed="true">Voice warning: On</button>
   </div>
 
   <div class="notice" id="noticeBox" role="alert"></div>
@@ -446,10 +447,10 @@
       <li>In forest areas network may drop and cars freeze on the map. Normal — wait at the next trip stop if needed.</li>
       <li>Arrived at a stop? Tap <b>Mark reached</b> on that stop (or on the Next stop card) — the other cars see ✓ for your car. Tapped by mistake? Tap it again to undo.</li>
       <li>Need directions? Tap <b>Navigate</b> on the Next stop card, any stop, the base, or another car — the route, remaining distance, ETA and turn-by-turn steps appear <b>in this page</b> on the same map. No Google Maps or other app opens. Tap <b>End</b> to clear the route. Road routes need internet; in forest areas with no network you will see a direct direction line until the route loads.</li>
-      <li>Your speed shows under <b>your own car only</b> on the map — other cars see just your car icon and name, never your speed. If <b>your</b> car crosses <b>100 km/h</b>, a red <b>“Slow down”</b> warning appears on your phone (with vibration) until you drop below 95 km/h.</li>
+      <li>Your speed shows under <b>your own car only</b> on the map — other cars see just your car icon and name, never your speed. If <b>your</b> car crosses <b>100 km/h</b>, a red <b>“Slow down”</b> warning appears on your phone with vibration and a voice note — <b>“Slow ah ponga, yenna avasaram!”</b> — repeating every 30 seconds until you drop below 95 km/h. Too much? Tap <b>Voice warning: On</b> under the map to mute the voice (banner and vibration stay).</li>
       <li>Trip over? Tap <b>Stop sharing</b>, then <b>Log out / reset</b>.</li>
     </ol>
-    <p style="margin-top:14px">Tip: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location. After about 3 seconds your demo car shows the red <b>“Slow down”</b> warning at 104 km/h, then eases to 92 km/h and the warning clears. Or tap <b>Preview Slow down warning</b> anytime to see it instantly.</p>
+    <p style="margin-top:14px">Tip: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location. After about 3 seconds your demo car shows the red <b>“Slow down”</b> warning at 104 km/h and you will hear <b>“Slow ah ponga, yenna avasaram!”</b>, then it eases to 92 km/h and the warning clears. Or tap <b>Preview Slow down warning</b> anytime to see and hear it instantly — keep the phone volume up.</p>
   </section>
 
   <footer>Private family page · Locations are encrypted with your invite link and are not stored on any server. Your 5-day login and last known position are saved only on this phone.</footer>
@@ -618,6 +619,7 @@ session.sharing = !!session.sharing;
 if(!session.startedAt) session.startedAt = null;
 if(!session.expiresAt) session.expiresAt = null;
 if(!session.lastPos || typeof session.lastPos.lat !== "number" || typeof session.lastPos.lng !== "number") session.lastPos = null;
+if(typeof session.voiceWarning !== "boolean") session.voiceWarning = true;
 if(!session.checkins || typeof session.checkins !== "object") session.checkins = {};
 if(!session.checkinRemoved || typeof session.checkinRemoved !== "object") session.checkinRemoved = {};
 if(sessionExpiredAtLoad){ session.sharing = false; session.lastPos = null; session.checkins = {}; session.checkinRemoved = {}; }
@@ -1501,11 +1503,87 @@ function setShareUI(){
   renderSession();
   renderNextStop(true);
 }
+/* ---------- Tanglish voice warning ----------
+   With the "Slow down" warning, the phone also speaks aloud
+   "Slow ah ponga, yenna avasaram!" (Tanglish: go slow, what's the
+   hurry!). It speaks on the first crossing of 100 km/h and repeats
+   with the same 30 s throttle as vibration/notification while still
+   overspeed, and is cancelled when speed drops below 95 km/h.
+   Default ON; the "Voice warning" toggle under the map mutes it and
+   is remembered on this phone. iOS Safari only allows speech after
+   a user tap, so audio is unlocked with a silent utterance on the
+   Start tap and on the Preview/demo taps. */
+var voiceWarnUnlocked = false;
+function voiceWarningOn(){ return session.voiceWarning !== false; }
+function pickWarningVoice(){
+  if(!window.speechSynthesis || !speechSynthesis.getVoices) return null;
+  var voices = [];
+  try{ voices = speechSynthesis.getVoices() || []; }catch(e){ return null; }
+  function langOf(v){ return String(v.lang || "").replace(/_/g, "-").toLowerCase(); }
+  var prefs = ["ta-in", "ta", "en-in"];
+  for(var i = 0; i < prefs.length; i++){
+    for(var j = 0; j < voices.length; j++){
+      if(langOf(voices[j]) === prefs[i] || langOf(voices[j]).indexOf(prefs[i] + "-") === 0){
+        return voices[j];
+      }
+    }
+  }
+  return null; /* no Indian voice — fall back to the phone's default */
+}
+function speakSlowDownVoice(){
+  if(!voiceWarningOn()) return;
+  if(!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  try{
+    speechSynthesis.cancel(); /* never queue up repeated warnings */
+    var u = new SpeechSynthesisUtterance("Slow ah ponga, yenna avasaram!");
+    var v = pickWarningVoice();
+    if(v){ u.voice = v; u.lang = v.lang; }
+    u.rate = 0.95; u.pitch = 1; u.volume = 1;
+    speechSynthesis.speak(u);
+    if(speechSynthesis.resume) speechSynthesis.resume();
+  }catch(e){ /* speech unavailable — banner + vibration still work */ }
+}
+function stopSlowDownVoice(){
+  if(!window.speechSynthesis) return;
+  try{ speechSynthesis.cancel(); }catch(e){}
+}
+function unlockVoiceWarning(){
+  if(voiceWarnUnlocked) return;
+  if(!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  voiceWarnUnlocked = true;
+  try{
+    if(speechSynthesis.getVoices) speechSynthesis.getVoices(); /* warm the voice list */
+    var u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0; u.rate = 1; u.pitch = 1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if(window.speechSynthesis && speechSynthesis.addEventListener){
+  try{ speechSynthesis.addEventListener("voiceschanged", function(){
+    if(speechSynthesis.getVoices) speechSynthesis.getVoices();
+  }); }catch(e){}
+}
+function renderVoiceWarnBtn(){
+  var btn = $("voiceWarnBtn");
+  if(!btn) return;
+  var on = voiceWarningOn();
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  btn.textContent = on ? "Voice warning: On" : "Voice warning: Off";
+}
+renderVoiceWarnBtn();
+$("voiceWarnBtn").addEventListener("click", function(){
+  session.voiceWarning = !voiceWarningOn();
+  saveSession();
+  renderVoiceWarnBtn();
+  if(voiceWarningOn()) unlockVoiceWarning(); else stopSlowDownVoice();
+});
+
 /* ---------- Overspeed warning (my car only) ----------
-   Above 100 km/h: red banner stays on screen, phone vibrates, and a
-   system notification fires if permission was already granted.
-   Vibration/notification repeat at most once per 30 s. The banner
-   clears only below 95 km/h, so it does not flicker around 100.
+   Above 100 km/h: red banner stays on screen, phone vibrates, the
+   Tanglish voice warning speaks, and a system notification fires if
+   permission was already granted. Vibration/voice/notification
+   repeat at most once per 30 s. The banner clears only below
+   95 km/h, so it does not flicker around 100.
    Speed is owner-only, so this warning exists only on the driver's
    own phone; other cars' speeds are never shown or received. */
 function fireSpeedAlert(kmh){
@@ -1513,6 +1591,7 @@ function fireSpeedAlert(kmh){
   if(navigator.vibrate){
     try{ navigator.vibrate([220, 110, 220, 110, 320]); }catch(e){}
   }
+  speakSlowDownVoice();
   if(!window.Notification || Notification.permission !== "granted") return;
   var title = "Slow down";
   var opts = { body:"You are at " + kmh + " km/h — above 100 km/h. Slow down.",
@@ -1532,25 +1611,26 @@ function renderSpeedWarningBanner(){
   var el = $("speedWarning");
   if(speedWarnActive){
     $("speedWarningMain").textContent = "⚠ Slow down — " + speedWarnKmh + " km/h";
-    $("speedWarningSub").textContent = "Above 100 km/h — ease off the accelerator";
+    $("speedWarningSub").textContent = "“Slow ah ponga, yenna avasaram!” · Above 100 km/h";
     el.classList.add("show");
     el.setAttribute("aria-hidden", "false");
   } else if(demoSpeedWarnActive){
     $("speedWarningMain").textContent = "⚠ Slow down — 104 km/h";
-    $("speedWarningSub").textContent = "Demo preview · Above 100 km/h — ease off the accelerator";
+    $("speedWarningSub").textContent = "Demo preview · “Slow ah ponga, yenna avasaram!”";
     el.classList.add("show");
     el.setAttribute("aria-hidden", "false");
   } else {
     el.classList.remove("show");
     el.setAttribute("aria-hidden", "true");
     $("speedWarningMain").textContent = "⚠ Slow down";
-    $("speedWarningSub").textContent = "Above 100 km/h — ease off the accelerator";
+    $("speedWarningSub").textContent = "“Slow ah ponga, yenna avasaram!” · Above 100 km/h";
   }
 }
 function clearSpeedWarning(){
   speedWarnActive = false;
   speedWarnKmh = null;
   lastSpeedAlertAt = 0;
+  if(!demoSpeedWarnActive) stopSlowDownVoice(); /* below 95 km/h — voice stops too */
   renderSpeedWarningBanner();
 }
 function updateSpeedWarning(speedKmh){
@@ -1629,6 +1709,7 @@ function cancelDemoSpeedWarning(){
   if(demoSpeedCycleTimer){ clearTimeout(demoSpeedCycleTimer); demoSpeedCycleTimer = null; }
   demoSpeedWarnActive = false;
   demoSpeedPreviewRunning = false;
+  if(!speedWarnActive) stopSlowDownVoice();
   if(demoCarsOn()){
     if(cars["demo-speed"]) ensureDemoSpeedCar(92, false);
   } else {
@@ -1647,10 +1728,12 @@ function startDemoSpeedWarning(manual){
   if(navigator.vibrate){
     try{ navigator.vibrate([220, 110, 220, 110, 320]); }catch(e){}
   }
+  speakSlowDownVoice(); /* demo plays the Tanglish voice too */
   demoSpeedTimers.push(setTimeout(function(){
     /* Ease off: 92 km/h is below the 95 km/h clear point, so the
        banner clears and the speed label goes back to normal. */
     demoSpeedWarnActive = false;
+    if(!speedWarnActive) stopSlowDownVoice();
     ensureDemoSpeedCar(92, false);
     renderSpeedWarningBanner();
   }, 4000));
@@ -1807,7 +1890,8 @@ function stopSharing(announce){
   if(typeof navState !== "undefined" && navState && typeof navStartWatch === "function") navStartWatch();
 }
 $("startBtn").addEventListener("click", function(){
-  if(sharing) stopSharing(true); else startSharing(false);
+  if(sharing){ stopSharing(true); }
+  else{ unlockVoiceWarning(); startSharing(false); }
 });
 $("extendBtn").addEventListener("click", function(){
   if(!sessionActive()) return;
@@ -2399,9 +2483,11 @@ function demoPoint(t){ /* t 0..1 along route */
   return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f];
 }
 $("speedDemoBtn").addEventListener("click", function(){
+  unlockVoiceWarning();
   startDemoSpeedWarning(true);
 });
 $("demoBtn").addEventListener("click", function(){
+  unlockVoiceWarning(); /* so the demo warning ~3 s later can speak on iOS */
   var btn=this;
   if(demoTimer){
     clearInterval(demoTimer); demoTimer=null;
