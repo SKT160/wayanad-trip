@@ -3,142 +3,200 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<meta name="color-scheme" content="light" />
+<meta name="theme-color" content="#F2F2F7" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Wayanad Tracker" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" href="icon.svg" />
 <title>Wayanad Family Tracker</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
   :root{
-    --bg:#eef3ec; --card:#ffffff; --ink:#17251c; --muted:#5c6d61; --line:#d9e2d8;
-    --green:#14532d; --green2:#1b7a43; --amber:#f2b33d; --danger:#c0392b;
-    --car1:#d93a2b; --car2:#2563eb; --car3:#0f9d58;
-    --shadow:0 6px 24px rgba(20,60,35,.12);
+    color-scheme:light;
+    --bg:#F2F2F7; --card:#ffffff; --ink:#1C1C1E; --muted:#6E6E73;
+    --line:rgba(60,60,67,.12); --hairline:rgba(60,60,67,.18);
+    --blue:#007AFF; --green:#34C759; --green-dark:#1E8E3E; --amber:#FF9500; --danger:#FF3B30;
+    --car1:#FF3B30; --car2:#007AFF; --car3:#248A3D;
+    --fill:rgba(118,118,128,.12); --fill-strong:rgba(118,118,128,.20);
+    --shadow:0 1px 3px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);
+    --glass:rgba(249,249,251,.82);
   }
-  @media (prefers-color-scheme: dark){
-    :root{ --bg:#0e1711; --card:#18241b; --ink:#eef5ee; --muted:#a7b8ab; --line:#2b3d2f;
-      --green:#7fd6a4; --green2:#2f9e5f; --shadow:0 6px 24px rgba(0,0,0,.4); }
-  }
-  *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
-  .wrap{max-width:880px;margin:0 auto;padding:14px 14px 8px}
-  header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:4px 2px 12px}
-  h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(24px,6vw,36px);line-height:1.08;margin:0;font-weight:700}
-  .sub{color:var(--muted);font-size:14px;margin-top:5px;line-height:1.45}
-  .status{flex:0 0 auto;display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);
-    border-radius:999px;padding:8px 12px;font-size:13px;font-weight:650;box-shadow:var(--shadow);min-height:36px}
-  .dot{width:10px;height:10px;border-radius:50%;background:#d97706;flex:0 0 auto}
-  .dot.ok{background:#16a34a}.dot.bad{background:#dc2626}
-  #map{height:min(54vh,520px);min-height:340px;border-radius:20px;border:1px solid var(--line);
-    box-shadow:var(--shadow);z-index:0;background:#dce8dc}
-  .maptools{display:flex;gap:10px;margin:12px 0 0;flex-wrap:wrap}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+  body{margin:0;background:var(--bg);color:var(--ink);overscroll-behavior-y:none;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;
+    letter-spacing:-.01em;-webkit-font-smoothing:antialiased;
+    padding-bottom:calc(118px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px 8px}
+  header{position:sticky;top:0;z-index:900;display:flex;align-items:center;gap:12px;
+    margin:0 -16px 16px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+    border-bottom:.5px solid var(--hairline);user-select:none;-webkit-user-select:none}
+  .appicon{width:44px;height:44px;border-radius:11px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(160deg,#0A84FF,#007AFF 55%,#0062CC);box-shadow:0 2px 8px rgba(0,122,255,.30)}
+  .headtext{flex:1;min-width:0}
+  h1{font-size:20px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .installbar{display:none;align-items:center;gap:12px;background:var(--card);
+    border-radius:20px;padding:14px 16px;margin:0 0 16px;box-shadow:var(--shadow)}
+  .installbar.show{display:flex}
+  .installbar .grow{flex:1;min-width:0;font-size:14px;line-height:1.45;color:var(--muted)}
+  .installbar b{display:block;font-size:16px;color:var(--ink);font-weight:600}
+  #installBtn{flex:0 0 auto;background:var(--blue);border:none;color:#fff}
+  .status{flex:0 0 auto;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.72);
+    border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.06);min-height:36px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:0 0 auto}
+  .dot.ok{background:var(--green)}.dot.bad{background:var(--danger)}
+  #map{height:min(54vh,520px);min-height:340px;border-radius:20px;
+    box-shadow:var(--shadow);z-index:0;background:#E8EDE6;overflow:hidden}
+  .maptools{display:flex;gap:8px;margin:12px 0 0;flex-wrap:wrap}
   button{font:inherit;cursor:pointer}
-  .btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);
-    padding:11px 16px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
-  .btn:active{transform:scale(.98)}
-  .btn[aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
-  @media (prefers-color-scheme: dark){.btn[aria-pressed="true"]{color:#0e1711}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px;box-shadow:var(--shadow)}
-  .card h2{margin:0 0 6px;font-size:19px}
+  .btn{min-height:48px;border-radius:999px;border:none;background:var(--card);color:var(--blue);
+    padding:11px 18px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+    box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .btn:active{opacity:.65}
+  .btn[aria-pressed="true"]{background:var(--blue);color:#fff}
+  .card{background:var(--card);border-radius:20px;padding:18px;margin-top:16px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 6px;font-size:20px;font-weight:700;letter-spacing:-.02em}
   .card p{margin:6px 0;color:var(--muted);line-height:1.55;font-size:15px}
-  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
-  .chip{min-height:58px;border-radius:16px;border:2px solid var(--line);background:transparent;color:var(--ink);
-    font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 6px}
-  .chip .pin{width:16px;height:16px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);flex:0 0 auto;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:16px 0;
+    background:var(--fill);border-radius:12px;padding:3px}
+  .chip{min-height:52px;border-radius:9px;border:none;background:transparent;color:var(--ink);
+    font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;
+    transition:background .18s ease,box-shadow .18s ease}
+  .chip .pin{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
   .chip[data-car="1"] .pin{background:var(--car1)} .chip[data-car="2"] .pin{background:var(--car2)} .chip[data-car="3"] .pin{background:var(--car3)}
-  .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--bg)}
-  label{font-weight:700;font-size:14px;display:block;margin-top:10px}
-  input[type="text"]{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);
-    color:var(--ink);font:inherit;font-size:17px;padding:12px 14px;margin-top:7px}
+  .chip[aria-pressed="true"]{background:#fff;font-weight:600;
+    box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04)}
+  @media (prefers-reduced-motion: reduce){.chip{transition:none}}
+  label{font-weight:600;font-size:15px;display:block;margin-top:6px}
+  input[type="text"]{width:100%;min-height:52px;border-radius:12px;border:none;background:var(--bg);
+    color:var(--ink);font:inherit;font-size:17px;padding:12px 14px;margin-top:8px;outline:none;
+    box-shadow:inset 0 0 0 1px transparent}
+  input[type="text"]::placeholder{color:#AEAEB2}
+  input[type="text"]:focus{background:#fff;box-shadow:inset 0 0 0 2px var(--blue)}
   .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
   .row .btn{flex:1 1 150px}
-  .btn.primary{background:var(--green2);border-color:var(--green2);color:#fff}
-  .btn.whatsapp{background:#128c4b;border-color:#128c4b;color:#fff}
-  .warn{background:#fff7e0;border:1px solid #f0d48a;color:#6b4e00;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-top:14px}
-  @media (prefers-color-scheme: dark){.warn{background:#2e270f;border-color:#6b5a1e;color:#f5d98b}}
-  .alert{display:none;background:#fdecea;border:1px solid #f3b3ab;color:#7a1f14;border-radius:14px;padding:13px 15px;
-    font-size:15px;line-height:1.55;margin-top:14px}
-  @media (prefers-color-scheme: dark){.alert{background:#331612;border-color:#7a3329;color:#ffb4a6}}
+  .btn.primary{background:var(--blue);color:#fff;box-shadow:none}
+  .btn.whatsapp{background:var(--green-dark);color:#fff;box-shadow:none}
+  .warn{background:rgba(255,149,0,.14);color:#7A4A00;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-top:14px}
+  .alert{display:none;background:rgba(255,59,48,.10);color:#8F1D16;border-radius:16px;padding:14px 16px;
+    font-size:15px;line-height:1.55;margin-top:16px}
   .alert.show{display:block}
-  .carcard{display:flex;gap:14px;padding:16px 2px;border-top:1px solid var(--line)}
-  .carcard:first-of-type{border-top:none}
+  .carcard{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:.5px solid var(--hairline)}
+  .carcard:first-of-type{border-top:none;padding-top:8px}
+  .carcard:last-of-type{padding-bottom:4px}
   .carcard.stale{opacity:.55}
-  .bigpin{width:42px;height:42px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);flex:0 0 auto;
-    display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.25);margin-top:3px}
-  .bigpin span{transform:rotate(45deg);color:#fff;font-weight:900;font-size:17px}
+  .bigpin{width:46px;height:46px;border-radius:50%;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center}
+  .bigpin span{color:#fff;font-weight:700;font-size:19px}
   .carbody{flex:1;min-width:0}
-  .carname{font-size:18px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
-  .carmeta{color:var(--muted);font-size:14px;line-height:1.6;margin-top:3px}
-  .carmeta b{color:var(--ink)}
-  .navbtn{margin-top:10px;min-height:44px}
+  .carname{font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+  .carmeta{color:var(--muted);font-size:14px;line-height:1.55;margin-top:2px}
+  .carmeta b{color:var(--ink);font-weight:600}
+  .navbtn{margin-top:9px;min-height:40px;padding:8px 16px;font-size:14px;
+    background:rgba(0,122,255,.12);color:var(--blue);box-shadow:none}
   .empty{color:var(--muted);line-height:1.6;padding:8px 0 4px;font-size:15px}
   .stops{list-style:none;margin:10px 0 0;padding:0}
-  .stops li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .stops li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:.5px solid var(--hairline)}
   .stops li:first-child{border-top:none}
-  .stopdot{width:12px;height:12px;border-radius:50%;background:var(--amber);border:2px solid var(--ink);flex:0 0 auto}
-  .stopdot.dest{background:var(--green2);width:15px;height:15px}
+  .stopdot{width:11px;height:11px;border-radius:50%;background:var(--amber);flex:0 0 auto;margin-left:2px}
+  .stopdot.dest{background:var(--green);width:14px;height:14px;margin-left:1px}
   .stops .grow{flex:1;min-width:0}
-  .stops b{display:block;font-size:16px}
+  .stops b{display:block;font-size:16px;font-weight:600}
   .stops small{color:var(--muted);font-size:13px}
-  .stops a{color:var(--green2);font-weight:750;text-decoration:none;padding:10px 4px;min-height:40px;display:inline-flex;align-items:center}
+  .stops a{color:var(--blue);font-weight:600;text-decoration:none;padding:10px 4px;min-height:40px;display:inline-flex;align-items:center}
+  .stops a:active{opacity:.6}
   ol.steps{margin:10px 0 0;padding-left:22px;line-height:1.65;font-size:15px;color:var(--ink)}
   ol.steps li{margin:7px 0}
   .roomcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;color:var(--muted)}
+  .banner{display:none;border-radius:20px;padding:15px 16px;margin:0 0 16px;font-size:15px;line-height:1.55;
+    background:rgba(52,199,89,.15);color:#14532D}
+  .banner.show{display:block}
+  .banner.warn2{background:rgba(255,149,0,.15);color:#7A4A00}
+  .session-status{font-size:17px;font-weight:600;line-height:1.4}
+  .session-meta{color:var(--muted);font-size:14px;line-height:1.6;margin-top:4px}
+  .btn.danger{background:rgba(255,59,48,.10);color:var(--danger);box-shadow:none}
+  .btn.small{min-height:42px;padding:8px 16px;font-size:14px}
+  .note{color:var(--muted);font-size:13px;line-height:1.55;margin-top:10px}
   /* Sticky share bar */
-  .sharebar{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);
-    border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.14);
-    padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
-  .sharebar-inner{max-width:880px;margin:0 auto;display:flex;gap:10px;align-items:stretch}
-  #startBtn{flex:1;min-height:60px;border:none;border-radius:16px;background:var(--green2);color:#fff;
-    font-size:19px;font-weight:850;padding:14px 16px}
-  #startBtn.sharing{background:var(--danger)}
+  .sharebar{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--glass);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+    border-top:.5px solid var(--hairline);
+    padding:12px 16px calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .sharebar-inner{max-width:880px;margin:0 auto;display:flex;gap:12px;align-items:center}
+  button{touch-action:manipulation}
+  #startBtn{flex:1;min-height:56px;border:none;border-radius:999px;background:var(--green);color:#fff;
+    font-size:18px;font-weight:700;letter-spacing:-.01em;padding:15px 20px;
+    box-shadow:0 4px 14px rgba(52,199,89,.35)}
+  #startBtn:active{opacity:.75}
+  #startBtn.sharing{background:var(--danger);box-shadow:0 4px 14px rgba(255,59,48,.30)}
   #shareState{display:flex;align-items:center;font-size:13px;color:var(--muted);max-width:150px;line-height:1.35}
   @media (max-width:520px){#shareState{display:none}}
   /* Leaflet markers */
   .carmarker{background:transparent;border:none}
   .carmarker .pinwrap{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
-  .carmarker .mpin{width:36px;height:36px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);
-    border:2.5px solid #fff;box-shadow:0 3px 9px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
-  .carmarker .mpin span{transform:rotate(45deg);color:#fff;font-weight:900;font-size:15px}
-  .carmarker .mlabel{margin-top:3px;background:rgba(255,255,255,.94);color:#17251c;font-size:12px;font-weight:750;
-    padding:2px 8px;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.25);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
-  .carmarker.stale .mpin{background:#8a948c !important}
+  .carmarker .mpin{width:38px;height:38px;border-radius:50%;
+    border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center}
+  .carmarker .mpin span{color:#fff;font-weight:700;font-size:16px}
+  .carmarker .mlabel{margin-top:3px;background:rgba(255,255,255,.92);color:#1C1C1E;font-size:12px;font-weight:600;
+    padding:2px 9px;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.18);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .carmarker.stale .mpin{background:#AEAEB2 !important}
   .stopmarker{background:transparent;border:none}
   .stopmarker .spin{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
-  .stopmarker .sdot{width:16px;height:16px;border-radius:50%;background:var(--amber);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-  .stopmarker.dest .sdot{background:#1b7a43;width:20px;height:20px}
-  .stopmarker .slabel{margin-top:2px;background:rgba(23,37,28,.88);color:#fff;font-size:11px;font-weight:700;
-    padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .stopmarker .sdot{width:15px;height:15px;border-radius:50%;background:var(--amber);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.30)}
+  .stopmarker.dest .sdot{background:var(--green);width:19px;height:19px}
+  .stopmarker .slabel{margin-top:2px;background:rgba(28,28,30,.82);color:#fff;font-size:11px;font-weight:600;
+    padding:2px 8px;border-radius:999px;white-space:nowrap}
   .leaflet-container{font:inherit}
+  .leaflet-bar{border:none !important;border-radius:12px !important;overflow:hidden;
+    box-shadow:0 2px 10px rgba(0,0,0,.16) !important}
+  .leaflet-bar a{border:none !important;color:var(--blue) !important;background:rgba(255,255,255,.94) !important}
+  .leaflet-control-attribution{background:rgba(255,255,255,.75) !important;color:#8E8E93 !important;font-size:10px !important}
+  .leaflet-control-attribution a{color:#8E8E93 !important}
   footer{color:var(--muted);font-size:13px;line-height:1.6;padding:18px 4px 6px;text-align:center}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <h1>Wayanad Family Tracker</h1>
-      <div class="sub">Bengaluru → Wayanad · 3 cars, one map.<br>Only people with your invite link can see the cars.</div>
+    <div class="appicon" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.6 12 21 12 21Z" fill="#fff"/><circle cx="12" cy="10.6" r="2.6" fill="#007AFF"/></svg>
+    </div>
+    <div class="headtext">
+      <h1>Wayanad Tracker</h1>
+      <div class="sub">3 cars · Bengaluru → Wayanad</div>
     </div>
     <div class="status" id="connStatus" role="status"><span class="dot" id="connDot"></span><span id="connText">Connecting…</span></div>
   </header>
 
+  <div class="banner" id="sessionBanner" role="status" aria-live="polite"></div>
+
+  <div class="installbar" id="installBar">
+    <div class="grow"><b id="installTitle">Install the app</b><span id="installText">Add Wayanad Tracker to your home screen for one-tap opening during the trip.</span></div>
+    <button class="btn small" id="installBtn" type="button">Install app</button>
+  </div>
+
   <div id="map" aria-label="Live map of all cars"></div>
   <div class="maptools">
-    <button class="btn" id="fitBtn" type="button">Fit all cars</button>
-    <button class="btn" id="followBtn" type="button" aria-pressed="false">Follow me</button>
-    <button class="btn" id="demoBtn" type="button" aria-pressed="false">Try demo cars</button>
+    <button class="btn small" id="fitBtn" type="button">Fit all cars</button>
+    <button class="btn small" id="followBtn" type="button" aria-pressed="false">Follow me</button>
+    <button class="btn small" id="demoBtn" type="button" aria-pressed="false">Try demo cars</button>
   </div>
 
   <div class="alert" id="alertBox" role="alert"></div>
 
   <section class="card" aria-labelledby="setupH">
-    <h2 id="setupH">1 · Which car are you in?</h2>
-    <p>Pick your car and write a name, then press the big green button below. One phone per car is enough — the passenger should use the phone, not the driver.</p>
+    <h2 id="setupH">Which car are you in?</h2>
+    <p>Pick your car, write your name, tap the big green <b>Start</b> button below. Done — this phone remembers you for <b>5 days</b>.</p>
     <div class="chips" role="group" aria-label="Choose your car">
       <button class="chip" type="button" data-car="1" aria-pressed="true"><span class="pin"></span>Car 1</button>
       <button class="chip" type="button" data-car="2" aria-pressed="false"><span class="pin"></span>Car 2</button>
@@ -148,21 +206,31 @@
     <input type="text" id="nameInput" maxlength="24" placeholder="e.g. Santosh" autocomplete="name" />
   </section>
 
+  <section class="card" aria-labelledby="carsH">
+    <h2 id="carsH">Cars</h2>
+    <div id="carList"><div class="empty">No cars yet. Press <b>Start sharing my location</b> below, and ask the other cars to open your invite link and do the same.</div></div>
+  </section>
+
   <section class="card" aria-labelledby="inviteH">
-    <h2 id="inviteH">2 · Invite the other cars</h2>
-    <p>Send this private link to the other two cars. Everyone must open the <b>same link</b> to see each other.</p>
+    <h2 id="inviteH">Invite the other cars</h2>
+    <p>Send this private link to the other two cars. They tap it, pick their car, press Start.</p>
     <div class="row">
       <button class="btn primary" id="copyBtn" type="button">Copy invite link</button>
       <a class="btn whatsapp" id="waBtn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
     </div>
-    <div class="warn"><b>Keep this link private.</b> Anyone who has it can see the cars on the map. Send it only to family — do not post it publicly. Locations are encrypted, and nothing is saved after the trip.</div>
+    <p class="note">Keep this link private — family only. Locations are encrypted.</p>
     <p class="roomcode" id="roomLabel"></p>
-    <p>Send the invite from the hosted page link you will use on the trip, so the other cars open the same page with the same room code.</p>
   </section>
 
-  <section class="card" aria-labelledby="carsH">
-    <h2 id="carsH">Cars on the map</h2>
-    <div id="carList"><div class="empty">No cars yet. Press <b>Start sharing my location</b> below, and ask the other cars to open your invite link and do the same.</div></div>
+  <section class="card" aria-labelledby="sessionH">
+    <h2 id="sessionH">Your session</h2>
+    <div class="session-status" id="sessionStatus">Not logged in yet</div>
+    <div class="session-meta" id="sessionMeta"></div>
+    <div class="row">
+      <button class="btn small" id="extendBtn" type="button" style="display:none">Extend 5 more days</button>
+      <button class="btn small danger" id="logoutBtn" type="button" style="display:none">Log out / reset</button>
+    </div>
+    <p class="note">A closed page cannot send live GPS — others see your last known location and its time. Just reopen the page and sharing resumes automatically, no login. While driving keep the page open, screen on, phone on charger; passenger operates it.</p>
   </section>
 
   <section class="card" aria-labelledby="stopsH">
@@ -174,18 +242,17 @@
   <section class="card" aria-labelledby="howH">
     <h2 id="howH">How to use — please read</h2>
     <ol class="steps">
-      <li>Open the invite link, pick your car, write your name.</li>
-      <li>Press <b>Start sharing my location</b> and tap <b>Allow</b> when the phone asks for location. Choose <b>Precise</b> location if asked.</li>
-      <li><b>Keep this page open and the screen on</b> while travelling. If you close the page or lock the phone for long, your car will stop moving on everyone’s map.</li>
-      <li>Keep the phone <b>plugged into the car charger</b> — live location uses battery.</li>
-      <li>The <b>passenger</b> operates the phone. The driver should not touch it while driving.</li>
-      <li>In Bandipur / forest stretches, network may drop and cars will freeze on the map. Don’t worry — they will jump forward when network returns. Wait at the next regroup point if needed.</li>
-      <li>When you reach, press <b>Stop sharing</b>.</li>
+      <li>Open the invite link. If you can, <b>Add to Home Screen</b> first, then open that icon — it works like an app.</li>
+      <li>Pick your car, write your name, tap <b>Start sharing</b>, and tap <b>Allow</b> (Precise location). You are logged in for 5 days.</li>
+      <li>Keep the page open and screen on, phone on the charger. Passenger operates the phone, not the driver.</li>
+      <li>Closed the page? Just reopen it — sharing resumes automatically, no login. While closed, others see your last known location and its time.</li>
+      <li>In forest areas network may drop and cars freeze on the map. Normal — wait at the next regroup point if needed.</li>
+      <li>Reached? Tap <b>Stop sharing</b>. After the trip, tap <b>Log out / reset</b>.</li>
     </ol>
     <p style="margin-top:14px">Tip for tonight: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location.</p>
   </section>
 
-  <footer>Private family page · Locations are encrypted with your invite link and are not stored anywhere.</footer>
+  <footer>Private family page · Locations are encrypted with your invite link and are not stored on any server. Your 5-day login and last known position are saved only on this phone.</footer>
 </div>
 
 <div class="sharebar">
@@ -205,8 +272,54 @@ var STOPS = [
   { name:"Sulthan Bathery", sub:"Lunch regroup", lat:11.6640, lng:76.2570, dest:false },
   { name:"Sagar View Resort", sub:"Padinjarathara · stay", lat:RESORT.lat, lng:RESORT.lng, dest:true }
 ];
-var CAR_COLORS = {1:"#d93a2b", 2:"#2563eb", 3:"#0f9d58"};
+var CAR_COLORS = {1:"#FF3B30", 2:"#007AFF", 3:"#248A3D"};
 var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+
+/* ---------- 5-day persistent session (this phone only) ---------- */
+var SESSION_KEY = "wayanad-family-tracker-session-v1";
+var SESSION_MS = 5 * 24 * 60 * 60 * 1000;
+var storageOk = true;
+function loadSavedSession(){
+  try{
+    var raw = localStorage.getItem(SESSION_KEY);
+    if(!raw) return null;
+    var obj = JSON.parse(raw);
+    return (obj && typeof obj === "object") ? obj : null;
+  }catch(e){ storageOk = false; return null; }
+}
+var savedSession = loadSavedSession();
+var sessionWasActive = !!(savedSession && savedSession.expiresAt && savedSession.expiresAt > Date.now());
+var sessionExpiredAtLoad = !!(savedSession && savedSession.expiresAt && savedSession.expiresAt <= Date.now());
+var session = savedSession || {};
+if(!session.clientId) session.clientId = "p-" + randCode(10);
+if([1,2,3].indexOf(session.car) < 0) session.car = 1;
+if(typeof session.name !== "string") session.name = "";
+if(typeof session.room !== "string" || !session.room) session.room = null;
+session.sharing = !!session.sharing;
+if(!session.startedAt) session.startedAt = null;
+if(!session.expiresAt) session.expiresAt = null;
+if(!session.lastPos || typeof session.lastPos.lat !== "number" || typeof session.lastPos.lng !== "number") session.lastPos = null;
+if(sessionExpiredAtLoad){ session.sharing = false; session.lastPos = null; }
+var wasSharingAtLoad = !!(sessionWasActive && session.sharing);
+function saveSession(){
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
+  catch(e){ storageOk = false; }
+}
+function sessionActive(){ return !!(session.expiresAt && session.expiresAt > Date.now()); }
+function fmtDateTime(ts){
+  try{
+    return new Date(ts).toLocaleString(undefined,
+      {weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit"});
+  }catch(e){ return new Date(ts).toString(); }
+}
+function fmtLeft(ms){
+  if(ms <= 0) return "expired";
+  var mins = Math.round(ms / 60000);
+  var days = Math.floor(mins / 1440), hours = Math.floor((mins % 1440) / 60), m = mins % 60;
+  if(days > 0) return days + (days === 1 ? " day " : " days ") + hours + (hours === 1 ? " hour" : " hours") + " left";
+  if(hours > 0) return hours + (hours === 1 ? " hour " : " hours ") + m + " min left";
+  return m + " min left";
+}
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -250,17 +363,24 @@ function hideAlert(){ $("alertBox").classList.remove("show"); }
 var room = null;
 (function(){
   var m = /[#&]r=([A-Za-z0-9_-]{6,64})/.exec(location.hash||"");
-  if(m){ room = m[1]; }
-  else{
-    room = randCode(18);
-    try{ history.replaceState(null,"","#r="+room); }catch(e){ location.hash="r="+room; }
+  if(m){ room = m[1]; }                        /* invite link wins */
+  else if(session.room){ room = session.room; } /* remembered room, no hash needed */
+  else{ room = randCode(18); }
+  session.room = room;
+  saveSession();
+  if(!m){
+    try{ history.replaceState(null,"","#r="+room); }catch(e){ try{ location.hash="r="+room; }catch(e2){} }
   }
 })();
-var inviteLink = location.href.split("#")[0] + "#r=" + room;
-$("roomLabel").textContent = "Private room code: " + room;
-$("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(
-  "Wayanad trip — live car tracker 🚗\nOpen this private link, pick your car (1/2/3), write your name and press Start sharing:\n" + inviteLink +
-  "\nKeep the page open and phone on charger. Please don't forward this link outside family.");
+var inviteLink = "";
+function refreshInvite(){
+  inviteLink = "https://skt160.github.io/wayanad-trip/#r=" + room;
+  $("roomLabel").textContent = "Private room code: " + room;
+  $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(
+    "Wayanad trip — live car tracker 🚗\nOpen this private link, pick your car (1/2/3), write your name and press Start sharing:\n" + inviteLink +
+    "\nYou stay logged in for 5 days on that phone — even if you close the page, just reopen it and sharing resumes. Keep the page open while driving and phone on charger. Please don't forward this link outside family.");
+}
+refreshInvite();
 $("copyBtn").addEventListener("click", function(){
   var btn=this;
   function done(){ btn.textContent="Link copied ✓"; setTimeout(function(){btn.textContent="Copy invite link";},2200); }
@@ -298,8 +418,9 @@ $("stopList").innerHTML = STOPS.map(function(s){
 }).join("");
 
 /* ---------- State ---------- */
-var myId = "p-"+randCode(10);
-var myCar = 1;
+var myId = session.clientId;
+var myCar = session.car;
+var hasFreshPos = false, lastGpsAt = 0, lastWatchStartedAt = 0, lastSessionPosSave = 0;
 var sharing = false, watchId = null, heartbeat = null, wakeLock = null;
 var myPos = null, lastPublishAt = 0, batteryLevel = null, followMe = false;
 var cars = {};           // id -> car record
@@ -311,11 +432,32 @@ document.querySelectorAll(".chip").forEach(function(chip){
   chip.addEventListener("click", function(){
     myCar = parseInt(chip.getAttribute("data-car"),10);
     document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===chip ? "true":"false"); });
-    if(sharing && myPos) publishPos(true);
+    session.car = myCar; saveSession(); renderSession();
+    if(sharing && hasFreshPos) publishPos(true);
     renderCars();
   });
 });
-$("nameInput").addEventListener("change", function(){ if(sharing && myPos) publishPos(true); });
+$("nameInput").addEventListener("input", function(){
+  session.name = this.value.trim().slice(0,24); saveSession(); renderSession();
+});
+$("nameInput").addEventListener("change", function(){ if(sharing && hasFreshPos) publishPos(true); });
+
+/* Restore remembered identity + last known position immediately on reopen */
+(function restoreIdentity(){
+  $("nameInput").value = session.name || "";
+  document.querySelectorAll(".chip").forEach(function(c){
+    c.setAttribute("aria-pressed", parseInt(c.getAttribute("data-car"),10) === myCar ? "true" : "false");
+  });
+  if(sessionWasActive && session.lastPos){
+    myPos = { lat:session.lastPos.lat, lng:session.lastPos.lng,
+              acc:session.lastPos.acc || 0,
+              speedKmh:(typeof session.lastPos.speedKmh === "number" ? session.lastPos.speedKmh : null) };
+    cars[myId] = { id:myId, car:myCar, name:myName(), lat:myPos.lat, lng:myPos.lng,
+      speedKmh:myPos.speedKmh, battery:batteryLevel, ts:session.lastPos.ts || Date.now(),
+      stopped:!wasSharingAtLoad, mine:true, demo:false, lastKnown:true };
+    updateMarker(cars[myId]);
+  }
+})();
 
 if(navigator.getBattery){
   navigator.getBattery().then(function(b){
@@ -386,7 +528,7 @@ function connectMqtt(){
     client.on("connect", function(){
       connectedCount++; updateConn();
       client.subscribe(topic, {qos:0});
-      if(sharing && myPos) publishPos(true);
+      if(sharing && hasFreshPos) publishPos(true);
     });
     client.on("close", function(){ connectedCount=Math.max(0,connectedCount-1); updateConn(); });
     client.on("error", function(){ /* reconnect handles it */ });
@@ -407,7 +549,7 @@ function myName(){
   return n || ("Car "+myCar);
 }
 function publishPos(force){
-  if(!myPos) return;
+  if(!myPos || !hasFreshPos) return;
   var now = Date.now();
   if(!force && now-lastPublishAt < 5000) return;
   lastPublishAt = now;
@@ -436,7 +578,7 @@ function handleMessage(msg){
   car.speedKmh = (typeof msg.speedKmh==="number") ? msg.speedKmh : null;
   car.battery = (typeof msg.battery==="number") ? msg.battery : null;
   car.ts = msg.ts || Date.now();
-  car.stopped=false; car.demo=false; car.mine=false;
+  car.stopped=false; car.demo=false; car.mine=false; car.lastKnown=false;
   cars[msg.id]=car;
   updateMarker(car); renderCars();
 }
@@ -463,11 +605,7 @@ function allCars(){
 }
 function renderCars(){
   var list = allCars();
-  if(!list.length){
-    $("carList").innerHTML='<div class="empty">No cars yet. Press <b>Start sharing my location</b> below, and ask the other cars to open your invite link and do the same.</div>';
-    return;
-  }
-  $("carList").innerHTML = list.map(function(car){
+  function cardHtml(car){
     var stale = !car.stopped && (Date.now()-car.ts > 90000);
     var fromMe = (myPos && !car.mine) ? haversineKm(myPos.lat,myPos.lng,car.lat,car.lng) : null;
     var toResort = haversineKm(car.lat,car.lng,RESORT.lat,RESORT.lng);
@@ -477,16 +615,31 @@ function renderCars(){
     bits.push("<b>"+fmtDist(toResort)+"</b> to Sagar View Resort");
     if(car.speedKmh!=null) bits.push("<b>"+Math.round(car.speedKmh)+" km/h</b>");
     if(car.battery!=null) bits.push("Battery <b>"+car.battery+"%</b>");
-    var status = car.stopped ? "Stopped sharing"
+    var status = (car.lastKnown && car.mine && !sharing)
+        ? "Last known location · "+fmtAgo(car.ts)+" · not sharing now"
+      : car.stopped ? "Stopped sharing · last seen "+fmtAgo(car.ts)
+      : car.lastKnown ? "Last known location · "+fmtAgo(car.ts)+" · waiting for fresh GPS"
       : stale ? "Updated "+fmtAgo(car.ts)+" · may be paused / no network"
       : "Updated "+fmtAgo(car.ts);
     return '<div class="carcard'+((stale||car.stopped)?" stale":"")+'" data-carid="'+esc(car.id)+'">'+
-      '<div class="bigpin" style="background:'+((stale||car.stopped)?"#8a948c":CAR_COLORS[car.car])+'"><span>'+car.car+'</span></div>'+
+      '<div class="bigpin" style="background:'+((stale||car.stopped)?"#AEAEB2":CAR_COLORS[car.car])+'"><span>'+car.car+'</span></div>'+
       '<div class="carbody"><div class="carname">'+esc(car.name)+(car.demo?' <small style="color:var(--muted);font-weight:600">(demo)</small>':"")+'</div>'+
       '<div class="carmeta">'+bits.join(" · ")+'<br><span class="ago">'+status+'</span></div>'+
       (car.mine ? "" : '<a class="btn navbtn" href="https://www.google.com/maps/dir/?api=1&destination='+car.lat+','+car.lng+'" target="_blank" rel="noopener">Navigate to this car →</a>')+
       '</div></div>';
-  }).join("");
+  }
+  var html = "";
+  [1,2,3].forEach(function(n){
+    var matches = list.filter(function(c){ return c.car === n; });
+    if(matches.length){
+      html += matches.map(cardHtml).join("");
+    } else {
+      html += '<div class="carcard stale"><div class="bigpin" style="background:#C7C7CC"><span>'+n+'</span></div>'+
+        '<div class="carbody"><div class="carname">Car '+n+'</div>'+
+        '<div class="carmeta">Not joined yet · waiting for them to open the invite link and tap Start</div></div></div>';
+    }
+  });
+  $("carList").innerHTML = html;
 }
 /* Refresh "x sec ago" + stale state every 5s without rebuilding links too often */
 setInterval(function(){
@@ -512,37 +665,105 @@ $("followBtn").addEventListener("click", function(){
 });
 
 /* ---------- Sharing ---------- */
+function showBanner(html, warn){
+  var b = $("sessionBanner");
+  b.innerHTML = html;
+  b.className = "banner show" + (warn ? " warn2" : "");
+}
+function carLabel(){
+  var n = $("nameInput").value.trim();
+  return "Car " + myCar + (n ? " · " + esc(n) : "");
+}
+function renderSession(){
+  var statusEl = $("sessionStatus"), metaEl = $("sessionMeta");
+  var extendBtn = $("extendBtn"), logoutBtn = $("logoutBtn");
+  if(!statusEl) return;
+  var storageNote = storageOk ? "" :
+    "<br><b>Warning:</b> this browser is blocking saved sessions (private/incognito mode?). Open the page in normal Safari/Chrome, or the login will not be remembered after closing.";
+  if(sessionActive()){
+    statusEl.innerHTML = "Logged in as " + carLabel();
+    metaEl.innerHTML = "Active until <b>" + fmtDateTime(session.expiresAt) + "</b> · " +
+      fmtLeft(session.expiresAt - Date.now()) + "." +
+      (sharing
+        ? "<br>Sharing is <b>ON</b>. If you close this page, just reopen it — sharing resumes automatically, no login."
+        : "<br>Sharing is off. One tap on <b>Start sharing</b> below when you drive — no need to pick your car again.") +
+      storageNote;
+    extendBtn.style.display = "";
+    logoutBtn.style.display = "";
+  } else if(session.expiresAt){
+    statusEl.textContent = "Session expired";
+    metaEl.innerHTML = "Your 5-day session ended on <b>" + fmtDateTime(session.expiresAt) +
+      "</b>. Pick your car above and tap <b>Start sharing</b> to log in again for 5 days." + storageNote;
+    extendBtn.style.display = "none";
+    logoutBtn.style.display = "";
+  } else {
+    statusEl.textContent = "Not logged in yet";
+    metaEl.innerHTML = "Pick your car, write your name, and tap <b>Start sharing</b> below. " +
+      "That logs this phone in for <b>5 days</b> — closing and reopening the page will not ask you to log in again." + storageNote;
+    extendBtn.style.display = "none";
+    logoutBtn.style.display = (session.name || session.lastPos) ? "" : "none";
+  }
+}
 function setShareUI(){
   var btn=$("startBtn");
   btn.textContent = sharing ? "Stop sharing" : "Start sharing my location";
   btn.classList.toggle("sharing", sharing);
   $("shareState").textContent = sharing
     ? "Sharing as "+myName()+" · keep screen on"
-    : "Not sharing yet";
+    : (sessionActive() ? "Logged in · not sharing" : "Not sharing yet");
+  renderSession();
 }
 function requestWakeLock(){
-  if(!("wakeLock" in navigator)) return;
-  navigator.wakeLock.request("screen").then(function(lock){
-    wakeLock=lock;
-    lock.addEventListener("release", function(){ wakeLock=null; });
-  }).catch(function(){});
+  /* Screen Wake Lock: Android Chrome + iOS 16.4+ Safari. Older iOS has no
+     wakeLock API — feature-check and carry on; sharing still works while
+     the page is open, the screen just may dim per phone settings. */
+  if(!("wakeLock" in navigator) || !navigator.wakeLock || !navigator.wakeLock.request) return;
+  try{
+    var req = navigator.wakeLock.request("screen");
+    if(req && req.then){
+      req.then(function(lock){
+        wakeLock=lock;
+        if(lock && lock.addEventListener) lock.addEventListener("release", function(){ wakeLock=null; });
+      }).catch(function(){ /* denied / low battery — non-fatal */ });
+    }
+  }catch(e){ /* unsupported — non-fatal */ }
+}
+function reconnectMqtt(){
+  clients.forEach(function(c){
+    try{ if(!c.connected && c.reconnect) c.reconnect(); }catch(e){}
+  });
+}
+function resumeSharing(){
+  if(!sharing) return;
+  requestWakeLock();
+  reconnectMqtt();
+  if(Date.now() - lastGpsAt > 60000 && Date.now() - lastWatchStartedAt > 10000){
+    startWatch(); /* GPS watch went stale while hidden/closed */
+  } else if(hasFreshPos){
+    publishPos(true);
+  }
 }
 document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState==="visible" && sharing){
-    requestWakeLock();
-    if(myPos) publishPos(true);
-  }
+  if(document.visibilityState === "visible") resumeSharing();
 });
+window.addEventListener("pageshow", resumeSharing);
+window.addEventListener("online", resumeSharing);
 function onPosition(pos){
   hideAlert();
+  hasFreshPos = true;
+  lastGpsAt = Date.now();
   var c=pos.coords;
   myPos={ lat:c.latitude, lng:c.longitude, acc:Math.round(c.accuracy||0),
           speedKmh:(c.speed!=null && c.speed>=0) ? c.speed*3.6 : null };
   var me = cars[myId] || { id:myId };
   me.car=myCar; me.name=myName(); me.lat=myPos.lat; me.lng=myPos.lng;
   me.speedKmh=myPos.speedKmh; me.battery=batteryLevel; me.ts=Date.now();
-  me.stopped=false; me.mine=true; me.demo=false;
+  me.stopped=false; me.mine=true; me.demo=false; me.lastKnown=false;
   cars[myId]=me;
+  session.car = myCar; session.name = $("nameInput").value.trim().slice(0,24);
+  session.lastPos = { lat:myPos.lat, lng:myPos.lng, acc:myPos.acc,
+                      speedKmh:myPos.speedKmh, ts:lastGpsAt };
+  if(lastGpsAt - lastSessionPosSave > 10000){ lastSessionPosSave = lastGpsAt; saveSession(); }
   updateMarker(me); renderCars(); setShareUI();
   if(followMe && map) map.panTo([myPos.lat,myPos.lng]);
   publishPos(false);
@@ -550,8 +771,8 @@ function onPosition(pos){
 function onPositionError(err){
   if(err && err.code===1){
     showAlert("<b>Location permission is off.</b> This page cannot share your car without it.<br><br>"+
-      "<b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari Websites → While Using the App, and turn on Precise Location. Then refresh this page.<br>"+
-      "<b>Android:</b> tap the lock / tune icon in the browser address bar → Permissions → Location → Allow. Then refresh this page.");
+      "<b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari Websites (or Wayanad Tracker, if installed) → While Using the App, and turn on Precise Location. Then refresh this page.<br>"+
+      "<b>Android:</b> tap the lock / tune icon in the Chrome address bar → Permissions → Location → Allow. If installed as an app: Settings → Apps → Wayanad Tracker → Permissions → Location → Allow only while using the app. Then refresh this page.");
     stopSharing(false);
   } else if(err && err.code===2){
     showAlert("<b>GPS signal not found yet.</b> Move near a window or outside, keep the page open, and wait a minute. Sharing will start automatically when GPS is found.");
@@ -559,7 +780,13 @@ function onPositionError(err){
     showAlert("<b>Location is taking long.</b> Keep this page open with the screen on. If it does not start in a minute, check that Location / GPS is ON in phone settings.");
   }
 }
-function startSharing(){
+function startWatch(){
+  if(watchId != null){ try{ navigator.geolocation.clearWatch(watchId); }catch(e){} }
+  lastWatchStartedAt = Date.now();
+  watchId = navigator.geolocation.watchPosition(onPosition, onPositionError,
+    { enableHighAccuracy:true, maximumAge:5000, timeout:30000 });
+}
+function startSharing(auto){
   if(!navigator.geolocation){
     showAlert("<b>This browser does not support location.</b> Please open the link in Safari (iPhone) or Chrome (Android).");
     return;
@@ -568,26 +795,85 @@ function startSharing(){
     showAlert("<b>Location needs a secure https link.</b> Please open the GitHub Pages https link, not a downloaded file.");
     return;
   }
-  sharing=true; setShareUI(); requestWakeLock();
-  watchId = navigator.geolocation.watchPosition(onPosition, onPositionError,
-    { enableHighAccuracy:true, maximumAge:5000, timeout:30000 });
-  heartbeat = setInterval(function(){ if(sharing && myPos) publishPos(true); }, 12000);
+  var firstLogin = !sessionActive();
+  if(firstLogin){
+    session.startedAt = Date.now();
+    session.expiresAt = Date.now() + SESSION_MS;
+    sessionExpiredAtLoad = false;
+  }
+  session.clientId = myId; session.car = myCar; session.room = room;
+  session.name = $("nameInput").value.trim().slice(0,24);
+  session.sharing = true;
+  saveSession();
+  sharing = true; setShareUI(); requestWakeLock();
+  startWatch();
+  if(heartbeat) clearInterval(heartbeat);
+  heartbeat = setInterval(function(){ if(sharing && hasFreshPos) publishPos(true); }, 12000);
+  if(firstLogin && !auto){
+    showBanner("<b>You are logged in for 5 days</b> — until <b>" + fmtDateTime(session.expiresAt) +
+      "</b>. Close this page any time; reopening it resumes sharing automatically with no login. While driving, keep the page open and screen on.");
+  }
 }
 function stopSharing(announce){
   if(announce!==false && sharing){
     publish({ type:"stop", id:myId, car:myCar, name:myName(), ts:Date.now() });
   }
   sharing=false;
+  session.sharing=false; saveSession();
   if(watchId!=null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
   if(heartbeat){ clearInterval(heartbeat); heartbeat=null; }
-  if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock=null; }
+  if(wakeLock){ try{ var rel=wakeLock.release(); if(rel && rel.catch) rel.catch(function(){}); }catch(e){} wakeLock=null; }
   if(cars[myId]){ cars[myId].stopped=true; updateMarker(cars[myId]); renderCars(); }
   setShareUI();
 }
 $("startBtn").addEventListener("click", function(){
-  if(sharing) stopSharing(true); else startSharing();
+  if(sharing) stopSharing(true); else startSharing(false);
 });
+$("extendBtn").addEventListener("click", function(){
+  if(!sessionActive()) return;
+  session.expiresAt = Math.max(session.expiresAt, Date.now()) + SESSION_MS;
+  saveSession(); renderSession();
+  showBanner("<b>Session extended.</b> You are now logged in until <b>" + fmtDateTime(session.expiresAt) + "</b>.");
+});
+var logoutArmed = false, logoutTimer = null, loggedOut = false;
+$("logoutBtn").addEventListener("click", function(){
+  var btn = this;
+  if(!logoutArmed){
+    logoutArmed = true;
+    btn.textContent = "Tap again to confirm log out";
+    logoutTimer = setTimeout(function(){
+      logoutArmed = false; btn.textContent = "Log out / reset";
+    }, 5000);
+    return;
+  }
+  clearTimeout(logoutTimer); logoutArmed = false; loggedOut = true;
+  if(sharing) publish({ type:"stop", id:myId, car:myCar, name:myName(), ts:Date.now() });
+  stopSharing(false);
+  try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+  showBanner("<b>Logged out.</b> Your saved car, name and last known position are cleared from this phone. Reloading with a fresh private room…", true);
+  setTimeout(function(){
+    try{ history.replaceState(null,"",location.pathname + location.search); }catch(e){}
+    location.reload();
+  }, 800);
+});
+/* Watchdog: restart a stale GPS watch, and end sharing when the 5 days run out */
+setInterval(function(){
+  renderSession();
+  if(!sharing) return;
+  if(session.expiresAt && Date.now() > session.expiresAt){
+    stopSharing(true);
+    showBanner("<b>Session expired.</b> Your 5 days are over, so sharing has stopped. Pick your car and tap <b>Start sharing</b> to log in again for 5 days.", true);
+    return;
+  }
+  if(Date.now() - lastGpsAt > 60000 && Date.now() - lastWatchStartedAt > 60000){
+    startWatch();
+  }
+}, 15000);
 window.addEventListener("pagehide", function(){
+  /* Tell others we paused, but keep session.sharing = true in storage,
+     so reopening the page resumes automatically with no login. */
+  if(loggedOut) return;
+  saveSession();
   if(sharing) publish({ type:"stop", id:myId, car:myCar, name:myName(), ts:Date.now() });
 });
 
@@ -630,9 +916,79 @@ $("demoBtn").addEventListener("click", function(){
   if(map) map.fitBounds(L.latLngBounds(DEMO_ROUTE).pad(0.08));
 });
 
+/* ---------- App shell: install prompt + service worker ---------- */
+(function appShell(){
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+                   window.navigator.standalone === true;
+  var installBar = $("installBar"), installBtn = $("installBtn");
+  var deferredPrompt = null;
+  function showInstall(){ if(!standalone && installBar) installBar.classList.add("show"); }
+  function hideInstall(){ if(installBar) installBar.classList.remove("show"); }
+  if(!standalone){
+    window.addEventListener("beforeinstallprompt", function(e){
+      e.preventDefault();
+      deferredPrompt = e;
+      showInstall();
+    });
+    var ua = navigator.userAgent || "";
+    var isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+    if(isIOS && isSafari){
+      /* iOS Safari has no install prompt API — guide Share → Add to Home Screen. */
+      $("installTitle").textContent = "Add to Home Screen";
+      $("installText").textContent = "Tap the Share button below, then “Add to Home Screen” — Wayanad Tracker will open like an app, full screen.";
+      installBtn.textContent = "How?";
+      showInstall();
+    } else if(isIOS){
+      /* Chrome/Firefox on iOS cannot install PWAs — point to Safari,
+         while making clear the page itself works fine right here. */
+      $("installTitle").textContent = "Want it like an app?";
+      $("installText").textContent = "This page works fully in this browser. To add a home-screen icon on iPhone, open this link in Safari, then Share → “Add to Home Screen”.";
+      installBtn.textContent = "How?";
+      showInstall();
+    }
+    /* Android Chrome fires beforeinstallprompt (handled above) for the
+       one-tap Install button; other Android browsers just use the page. */
+    installBtn.addEventListener("click", function(){
+      if(deferredPrompt){
+        deferredPrompt.prompt();
+        if(deferredPrompt.userChoice){
+          deferredPrompt.userChoice.then(function(){ deferredPrompt = null; hideInstall(); })
+            .catch(function(){ deferredPrompt = null; });
+        }
+      } else {
+        $("installText").textContent = "In Safari: tap Share (square with arrow) → scroll down → “Add to Home Screen” → Add. Then open the Wayanad Tracker icon and log in once there.";
+        installBtn.textContent = "Got it";
+        installBtn.addEventListener("click", hideInstall, { once: true });
+      }
+    });
+    window.addEventListener("appinstalled", hideInstall);
+  }
+
+  if("serviceWorker" in navigator){
+    try{
+      navigator.serviceWorker.register("sw.js").catch(function(){ /* absent in preview/export — app still works */ });
+    }catch(e){ /* ignore */ }
+  }
+})();
+
 /* ---------- Boot ---------- */
-setShareUI(); renderCars(); updateConn();
+setShareUI(); renderCars(); renderSession(); updateConn();
 setupCrypto().then(connectMqtt).catch(function(){ $("connText").textContent="Offline"; });
+if(wasSharingAtLoad){
+  showBanner("<b>Welcome back, " + carLabel() + " — sharing resumed automatically.</b> " +
+    "Session active until <b>" + fmtDateTime(session.expiresAt) + "</b> (" +
+    fmtLeft(session.expiresAt - Date.now()) + "). Keep this page open and the screen on while driving.");
+  startSharing(true);
+} else if(sessionExpiredAtLoad){
+  showBanner("<b>Session expired.</b> Your 5-day login ended on <b>" + fmtDateTime(session.expiresAt) +
+    "</b>. Pick your car and tap <b>Start sharing</b> to log in again for 5 days.", true);
+} else if(sessionWasActive){
+  showBanner("<b>Welcome back, " + carLabel() + ".</b> You are still logged in until <b>" +
+    fmtDateTime(session.expiresAt) + "</b> (" + fmtLeft(session.expiresAt - Date.now()) +
+    ") — no need to pick your car again. Tap <b>Start sharing</b> when you drive.");
+}
 })();
 </script>
 </body>
