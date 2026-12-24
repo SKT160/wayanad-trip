@@ -8,11 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="Wayanad Tracker" />
+<meta name="apple-mobile-web-app-title" content="Wayanad Trip" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/svg+xml" href="icon.svg" />
 <link rel="apple-touch-icon" href="icon.svg" />
-<title>Wayanad Family Tracker</title>
+<title>Wayanad Trip - Moonu Car Oru Trip</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -260,8 +260,8 @@
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.6 12 21 12 21Z" fill="#fff"/><circle cx="12" cy="10.6" r="2.6" fill="#007AFF"/></svg>
     </div>
     <div class="headtext">
-      <h1>Wayanad Tracker</h1>
-      <div class="sub">3 cars · Bengaluru → Wayanad</div>
+      <h1>Wayanad Trip</h1>
+      <div class="sub">Moonu Car Oru Trip</div>
     </div>
     <div class="status" id="connStatus" role="status"><span class="dot" id="connDot"></span><span id="connText">Connecting…</span></div>
   </header>
@@ -269,7 +269,7 @@
   <div class="banner" id="sessionBanner" role="status" aria-live="polite"></div>
 
   <div class="installbar" id="installBar">
-    <div class="grow"><b id="installTitle">Install the app</b><span id="installText">Add Wayanad Tracker to your home screen for one-tap opening during the trip.</span></div>
+    <div class="grow"><b id="installTitle">Install the app</b><span id="installText">Add Wayanad Trip - Moonu Car Oru Trip to your home screen for one-tap opening during the trip.</span></div>
     <button class="btn small" id="installBtn" type="button">Install app</button>
   </div>
 
@@ -623,7 +623,7 @@ function refreshInvite(){
   inviteLink = "https://skt160.github.io/wayanad-trip/#r=" + room;
   $("roomLabel").textContent = "Private room code: " + room;
   $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(
-    "Wayanad trip — live car tracker 🚗\nOpen this private link, pick your car (1/2/3), write your name and press Start sharing:\n" + inviteLink +
+    "Wayanad Trip - Moonu Car Oru Trip — live car tracker 🚗\nOpen this private link, pick your car (1/2/3), write your name and press Start sharing:\n" + inviteLink +
     "\nYou stay logged in for 5 days on that phone — even if you close the page, just reopen it and sharing resumes. Keep the page open while driving and phone on charger. Please don't forward this link outside family.");
 }
 refreshInvite();
@@ -1348,8 +1348,8 @@ function onPosition(pos){
 function onPositionError(err){
   if(err && err.code===1){
     showNotice("<b>Location permission is off.</b> This page cannot share your car without it.<br><br>"+
-      "<b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari Websites (or Wayanad Tracker, if installed) → While Using the App, and turn on Precise Location. Then refresh this page.<br>"+
-      "<b>Android:</b> tap the lock / tune icon in the Chrome address bar → Permissions → Location → Allow. If installed as an app: Settings → Apps → Wayanad Tracker → Permissions → Location → Allow only while using the app. Then refresh this page.");
+      "<b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari Websites (or Wayanad Trip - Moonu Car Oru Trip, if installed) → While Using the App, and turn on Precise Location. Then refresh this page.<br>"+
+      "<b>Android:</b> tap the lock / tune icon in the Chrome address bar → Permissions → Location → Allow. If installed as an app: Settings → Apps → Wayanad Trip - Moonu Car Oru Trip → Permissions → Location → Allow only while using the app. Then refresh this page.");
     stopSharing(false);
   } else if(err && err.code===2){
     showNotice("<b>GPS signal not found yet.</b> Move near a window or outside, keep the page open, and wait a minute. Sharing will start automatically when GPS is found.");
@@ -1515,7 +1515,7 @@ $("demoBtn").addEventListener("click", function(){
     if(isIOS && isSafari){
       /* iOS Safari has no install sheet API — guide Share → Add to Home Screen. */
       $("installTitle").textContent = "Add to Home Screen";
-      $("installText").textContent = "Tap the Share button below, then “Add to Home Screen” — Wayanad Tracker will open like an app, full screen.";
+      $("installText").textContent = "Tap the Share button below, then “Add to Home Screen” — Wayanad Trip - Moonu Car Oru Trip will open like an app, full screen.";
       installBtn.textContent = "How?";
       showInstall();
     } else if(isIOS){
@@ -1536,7 +1536,7 @@ $("demoBtn").addEventListener("click", function(){
             .catch(function(){ deferredInstall = null; });
         }
       } else {
-        $("installText").textContent = "In Safari: tap Share (square with arrow) → scroll down → “Add to Home Screen” → Add. Then open the Wayanad Tracker icon and log in once there.";
+        $("installText").textContent = "In Safari: tap Share (square with arrow) → scroll down → “Add to Home Screen” → Add. Then open the Wayanad Trip - Moonu Car Oru Trip icon and log in once there.";
         installBtn.textContent = "Got it";
         installBtn.addEventListener("click", hideInstall, { once: true });
       }

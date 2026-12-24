@@ -1,7 +1,7 @@
 {
-  "name": "Wayanad Family Tracker",
-  "short_name": "Wayanad Tracker",
-  "description": "Live location tracking for the 3 family cars on the Wayanad trip",
+  "name": "Wayanad Trip - Moonu Car Oru Trip",
+  "short_name": "Wayanad Trip",
+  "description": "Moonu Car Oru Trip - live location tracking for the 3 family cars on the Wayanad trip",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
@@ -9,6 +9,11 @@
   "background_color": "#F2F2F7",
   "theme_color": "#F2F2F7",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
