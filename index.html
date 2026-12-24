@@ -214,6 +214,42 @@
   .nextbadge{display:inline-block;background:var(--green);color:#fff;font-size:11px;font-weight:700;
     padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px;white-space:nowrap}
   .daypin.next .dpin{box-shadow:0 0 0 5px rgba(52,199,89,.45),0 2px 7px rgba(0,0,0,.32)}
+  /* Next stop card */
+  .nextcard{background:var(--card);border-radius:20px;padding:16px 18px;margin:0 0 16px;box-shadow:var(--shadow)}
+  .nextcard .nextlabel{display:inline-flex;align-items:center;gap:6px;background:rgba(52,199,89,.16);
+    color:var(--green-dark);font-size:13px;font-weight:700;padding:4px 11px;border-radius:999px}
+  .nextentry{display:flex;align-items:center;gap:14px;margin-top:12px}
+  .nextentry + .nextentry{border-top:.5px solid var(--hairline);padding-top:14px}
+  .nextinfo{flex:1;min-width:0}
+  .nextname{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+  .nextmeta{color:var(--muted);font-size:14px;line-height:1.5;margin-top:3px}
+  .nextmeta b{color:var(--ink);font-weight:700}
+  .nextactions{flex:0 0 auto;display:flex;flex-direction:column;align-items:stretch;gap:7px}
+  .nextnav{min-height:52px;padding:13px 22px;border-radius:999px;background:var(--blue);color:#fff;
+    font-weight:700;font-size:16px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+  .nextnav:active{opacity:.7}
+  .nexthint{color:var(--muted);font-size:13px;line-height:1.5;margin-top:12px}
+  @media (max-width:430px){
+    .nextentry{flex-direction:column;align-items:stretch}
+    .nextactions{flex-direction:row}
+    .nextnav{flex:1}
+  }
+  /* Reached check-ins */
+  .reachedbtn{min-height:42px;padding:8px 16px;border-radius:999px;border:none;
+    background:rgba(52,199,89,.14);color:var(--green-dark);font-weight:700;font-size:14px;white-space:nowrap}
+  .reachedbtn:active{opacity:.65}
+  .reachedbtn.done{background:var(--green);color:#fff}
+  .checkinbar{flex:1 1 100%;display:flex;align-items:center;gap:10px;margin-top:4px;padding-left:104px}
+  .checkinstatus{flex:1;min-width:0;color:var(--muted);font-size:13px;line-height:1.45}
+  .checkinstatus .ok{color:var(--green-dark);font-weight:700}
+  .stoprow{flex-wrap:wrap}
+  @media (max-width:520px){.checkinbar{padding-left:0}}
+  .pop-reached{display:inline-flex;align-items:center;min-height:42px;margin:10px 0 0 8px;padding:9px 16px;
+    border-radius:999px;border:none;background:rgba(52,199,89,.16);color:var(--green-dark);
+    font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
+  .pop-reached.done{background:var(--green);color:#fff}
+  .pop-checkins{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.45}
+  .pop-checkins .ok{color:var(--green-dark);font-weight:700}
   footer{color:var(--muted);font-size:13px;line-height:1.6;padding:18px 4px 6px;text-align:center}
 </style>
 </head>
@@ -236,6 +272,8 @@
     <div class="grow"><b id="installTitle">Install the app</b><span id="installText">Add Wayanad Tracker to your home screen for one-tap opening during the trip.</span></div>
     <button class="btn small" id="installBtn" type="button">Install app</button>
   </div>
+
+  <section class="nextcard" id="nextCard" aria-labelledby="nextLabel" aria-live="polite"></section>
 
   <p class="daylabel" id="dayLabel"></p>
   <div class="daychips" role="group" aria-label="Show trip stops by day">
@@ -296,7 +334,7 @@
 
   <section class="card" aria-labelledby="stopsH">
     <h2 id="stopsH">Trip stops</h2>
-    <p>Base: <b>Sagar View Resort</b>, Padinjarathara — every day starts and ends there. Tap a stop to see it on the map, or tap ↗ to navigate there in Google Maps. If a car falls behind, everyone waits at the next stop.</p>
+    <p>Base: <b>Sagar View Resort</b>, Padinjarathara — every day starts and ends there. The dotted line on the map connects the day's stops in order. Tap a stop to see it on the map, tap ↗ to navigate, and tap <b>Mark reached</b> when your car arrives — all 3 cars see the tick. If a car falls behind, everyone waits at the next stop.</p>
     <div id="stopList"></div>
   </section>
 
@@ -308,7 +346,8 @@
       <li>Keep the page open and screen on, phone on the charger. Passenger operates the phone, not the driver.</li>
       <li>Closed the page? Just reopen it — sharing resumes automatically, no login. While closed, others see your last known location and its time.</li>
       <li>In forest areas network may drop and cars freeze on the map. Normal — wait at the next trip stop if needed.</li>
-      <li>Reached? Tap <b>Stop sharing</b>. After the trip, tap <b>Log out / reset</b>.</li>
+      <li>Arrived at a stop? Tap <b>Mark reached</b> on that stop (or on the Next stop card) — the other cars see ✓ for your car. Tapped by mistake? Tap it again to undo.</li>
+      <li>Trip over? Tap <b>Stop sharing</b>, then <b>Log out / reset</b>.</li>
     </ol>
     <p style="margin-top:14px">Tip for tonight: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location.</p>
   </section>
@@ -398,7 +437,9 @@ session.sharing = !!session.sharing;
 if(!session.startedAt) session.startedAt = null;
 if(!session.expiresAt) session.expiresAt = null;
 if(!session.lastPos || typeof session.lastPos.lat !== "number" || typeof session.lastPos.lng !== "number") session.lastPos = null;
-if(sessionExpiredAtLoad){ session.sharing = false; session.lastPos = null; }
+if(!session.checkins || typeof session.checkins !== "object") session.checkins = {};
+if(!session.checkinRemoved || typeof session.checkinRemoved !== "object") session.checkinRemoved = {};
+if(sessionExpiredAtLoad){ session.sharing = false; session.lastPos = null; session.checkins = {}; session.checkinRemoved = {}; }
 var wasSharingAtLoad = !!(sessionWasActive && session.sharing);
 function saveSession(){
   try{ localStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
@@ -419,6 +460,112 @@ function fmtLeft(ms){
   if(hours > 0) return hours + (hours === 1 ? " hour " : " hours ") + m + " min left";
   return m + " min left";
 }
+
+/* ---------- Reached check-ins (synced over the encrypted room) ---------- */
+TRIP_STOPS.forEach(function(s, i){ s.id = s.day + "-" + i; });
+var checkins = {};           /* stopId -> { carNumber: {car, name, ts} } */
+var checkinTombstones = {};  /* stopId -> { carNumber: ts } for undo sync */
+var demoCheckins = {};       /* local-only ticks while demo cars are on */
+function stopById(id){
+  for(var i=0;i<TRIP_STOPS.length;i++) if(TRIP_STOPS[i].id === id) return TRIP_STOPS[i];
+  return null;
+}
+function applyCheckin(stopId, car, name, ts, reached){
+  if(!stopById(stopId) || [1,2,3].indexOf(car) < 0 || typeof ts !== "number" || !isFinite(ts)) return false;
+  var tomb = (checkinTombstones[stopId] && checkinTombstones[stopId][car]) || 0;
+  var existing = checkins[stopId] && checkins[stopId][car];
+  if(reached){
+    if(tomb >= ts || (existing && existing.ts >= ts)) return false;
+    if(!checkins[stopId]) checkins[stopId] = {};
+    checkins[stopId][car] = { car:car, name:String(name || ("Car " + car)).slice(0,24), ts:ts };
+    return true;
+  }
+  if(tomb >= ts) return false;
+  if(!checkinTombstones[stopId]) checkinTombstones[stopId] = {};
+  checkinTombstones[stopId][car] = ts;
+  if(existing && existing.ts <= ts){ delete checkins[stopId][car]; return true; }
+  return false;
+}
+function mergeCheckinState(state, removed){
+  var changed = false;
+  if(state && typeof state === "object"){
+    Object.keys(state).forEach(function(stopId){
+      var e = state[stopId];
+      if(e && typeof e === "object" && applyCheckin(stopId, e.car, e.name, e.ts, true)) changed = true;
+    });
+  }
+  if(removed && typeof removed === "object"){
+    Object.keys(removed).forEach(function(stopId){
+      var e = removed[stopId];
+      if(e && typeof e === "object" && applyCheckin(stopId, e.car, e.name, e.ts, false)) changed = true;
+    });
+  }
+  return changed;
+}
+mergeCheckinState(session.checkins, session.checkinRemoved);
+function isMyReached(s){
+  if(typeof demoTimer !== "undefined" && demoTimer) return !!demoCheckins[s.id];
+  var e = checkins[s.id] && checkins[s.id][session.car];
+  return !!e;
+}
+function checkinStatusHtml(s){
+  var parts = [1,2,3].map(function(n){
+    var e = checkins[s.id] && checkins[s.id][n];
+    if(n === session.car && typeof demoTimer !== "undefined" && demoTimer && demoCheckins[s.id]){
+      return '<span class="ok">✓ Car ' + n + ' (demo)</span>';
+    }
+    return e ? '<span class="ok">✓ Car ' + n + '</span>' : 'Car ' + n + ' pending';
+  });
+  return parts.join(" · ");
+}
+function reachedBtnHtml(s, cls){
+  var done = isMyReached(s);
+  return '<button type="button" class="' + cls + (done ? " done" : "") + '" data-reached="' + s.id +
+    '" aria-pressed="' + (done ? "true" : "false") + '">' +
+    (done ? "✓ Reached · Undo" : "Mark reached") + '</button>';
+}
+function refreshCheckinUI(){
+  refreshNextHighlight();
+  renderStopList();
+  refreshPopups();
+  renderNextStop(true);
+}
+function publishCheckinState(){
+  if(!Object.keys(session.checkins).length && !Object.keys(session.checkinRemoved).length) return;
+  publish({ type:"checkins-state", id:myId, car:myCar, name:myName(),
+    checkins:session.checkins, checkinRemoved:session.checkinRemoved, ts:Date.now() });
+}
+function toggleCheckin(stopId){
+  var s = stopById(stopId);
+  if(!s) return;
+  if(typeof demoTimer !== "undefined" && demoTimer){
+    /* Demo ticks stay on this phone only — never saved, never broadcast. */
+    if(demoCheckins[stopId]) delete demoCheckins[stopId]; else demoCheckins[stopId] = Date.now();
+    refreshCheckinUI();
+    return;
+  }
+  var now = Date.now();
+  if(isMyReached(s)){
+    delete session.checkins[stopId];
+    session.checkinRemoved[stopId] = { car:myCar, name:myName(), ts:now };
+    applyCheckin(stopId, myCar, myName(), now, false);
+    saveSession();
+    publish({ type:"checkin", id:myId, car:myCar, name:myName(), stopId:stopId, reached:false, ts:now });
+  } else {
+    session.checkins[stopId] = { car:myCar, name:myName(), ts:now };
+    if(session.checkinRemoved[stopId] && session.checkinRemoved[stopId].car === myCar){
+      delete session.checkinRemoved[stopId];
+    }
+    applyCheckin(stopId, myCar, myName(), now, true);
+    saveSession();
+    publish({ type:"checkin", id:myId, car:myCar, name:myName(), stopId:stopId, reached:true, ts:now });
+  }
+  refreshCheckinUI();
+}
+document.addEventListener("click", function(ev){
+  var btn = ev.target && ev.target.closest ? ev.target.closest("[data-reached]") : null;
+  if(btn) toggleCheckin(btn.getAttribute("data-reached"));
+});
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -526,21 +673,103 @@ var manualDay = false;
 function nowMinutes(){ var d=new Date(); return d.getHours()*60 + d.getMinutes(); }
 function nextStops(){
   if(!todayDay) return [];
-  var mins = nowMinutes(), out = [];
-  for(var i=0;i<TRIP_STOPS.length;i++){
-    var s = TRIP_STOPS[i];
-    if(s.day === todayDay && s.end > mins){
-      out.push(s);
-      /* Sunday morning has two options for the same slot — badge both. */
-      var nxt = TRIP_STOPS[i+1];
-      if(nxt && nxt.orBefore && nxt.day === todayDay) out.push(nxt);
-      break;
-    }
-  }
-  return out;
+  var info = nextStopInfo();
+  return (info.day === todayDay) ? info.entries : [];
 }
 function isPastToday(s){
   return !!(todayDay && s.day === todayDay && s.end <= nowMinutes());
+}
+/* Next stop for the card: by date + time, skipping stops my car has
+   already marked reached. Sunday's two options travel as a pair. */
+function nextStopInfo(){
+  var startDay, label;
+  if(phaseInfo.phase === "before"){ startDay = "fri"; label = "First stop · Fri 25 Dec"; }
+  else if(phaseInfo.phase === "after"){ return { entries:[], label:"Trip complete", done:true }; }
+  else { startDay = todayDay; label = "Next stop"; }
+  var dayIdx = DAY_ORDER.indexOf(startDay);
+  for(var d = dayIdx; d < DAY_ORDER.length; d++){
+    var day = DAY_ORDER[d];
+    var stops = TRIP_STOPS.filter(function(s){ return s.day === day; });
+    for(var i = 0; i < stops.length; i++){
+      var s = stops[i];
+      if(s.orBefore) continue; /* handled as the pair with the stop before it */
+      var pair = (stops[i+1] && stops[i+1].orBefore) ? [s, stops[i+1]] : [s];
+      if(day === todayDay && s.end <= nowMinutes()) continue;
+      if(pair.some(function(p){ return isMyReached(p); })) continue;
+      var lbl = label;
+      if(phaseInfo.phase === "before" && i > 0) lbl = "Next stop · Fri 25 Dec";
+      if(day !== startDay) lbl = "Tomorrow · " + DAY_META[day].label;
+      else if(todayDay && day === todayDay && nowMinutes() >= s.start){
+        lbl = pair.length > 1 ? "Happening now · pick one" : "Happening now";
+      }
+      else if(pair.length > 1) lbl = "Next stop · pick one";
+      return { entries:pair, label:lbl, day:day };
+    }
+    if(phaseInfo.phase === "before") break;
+  }
+  return { entries:[], label:"Trip complete", done:true };
+}
+function stopCoords(s){
+  if(typeof s.lat === "number") return { lat:s.lat, lng:s.lng };
+  if(s.resortRow) return { lat:RESORT.lat, lng:RESORT.lng };
+  return null;
+}
+function stopNavLink(s){
+  if(s.link) return s.link;
+  if(s.resortRow) return "https://www.google.com/maps/dir/?api=1&destination=" + RESORT.lat + "," + RESORT.lng;
+  return null;
+}
+var nextCardKey = "";
+function renderNextStop(force){
+  var card = $("nextCard");
+  if(!card) return;
+  var info = nextStopInfo();
+  var key = info.label + "|" + info.entries.map(function(s){
+    return s.id + ":" + (isMyReached(s) ? "1" : "0");
+  }).join(",");
+  if(!force && key === nextCardKey){
+    /* Same stop — just refresh the live distance text. */
+    info.entries.forEach(function(s){
+      var el = card.querySelector('[data-nextdist="' + s.id + '"]');
+      if(el) el.innerHTML = nextDistHtml(s);
+    });
+    return;
+  }
+  nextCardKey = key;
+  if(info.done || !info.entries.length){
+    card.innerHTML = '<span class="nextlabel" id="nextLabel">✓ Trip complete</span>' +
+      '<div class="nextentry"><div class="nextinfo">' +
+      '<div class="nextname">All stops done — welcome home</div>' +
+      '<div class="nextmeta">Base was Sagar View Resort, Padinjarathara.</div></div></div>';
+    return;
+  }
+  var html = '<span class="nextlabel" id="nextLabel">➤ ' + esc(info.label) + '</span>';
+  info.entries.forEach(function(s, i){
+    if(i > 0) html += '<div class="orline" style="padding-left:0;margin-top:10px">or</div>';
+    var nav = stopNavLink(s);
+    html += '<div class="nextentry"><div class="nextinfo">' +
+      '<div class="nextname">' + esc(s.name) + '</div>' +
+      '<div class="nextmeta">' + esc(DAY_META[s.day].label) + ' · ' + esc(s.time) +
+      (s.note ? ' · ' + esc(s.note) : '') +
+      '<span data-nextdist="' + s.id + '">' + nextDistHtml(s) + '</span></div>' +
+      '<div class="checkinstatus" style="margin-top:5px">' + checkinStatusHtml(s) + '</div></div>' +
+      '<div class="nextactions">' +
+      (nav ? '<a class="nextnav" href="' + esc(nav) + '" target="_blank" rel="noopener">Navigate →</a>' : '') +
+      reachedBtnHtml(s, "reachedbtn") +
+      '</div></div>';
+  });
+  if(!(typeof sharing !== "undefined" && sharing)){
+    html += '<div class="nexthint">Start sharing below to see the distance from your car.</div>';
+  }
+  card.innerHTML = html;
+}
+function nextDistHtml(s){
+  if(!(typeof sharing !== "undefined" && sharing) ||
+     typeof myPos === "undefined" || !myPos) return "";
+  var c = stopCoords(s);
+  if(!c) return "";
+  var km = haversineKm(myPos.lat, myPos.lng, c.lat, c.lng);
+  return ' · <b>' + (km < 10 ? km.toFixed(1) : Math.round(km)) + ' km</b> from you';
 }
 function stopIcon(s, isNext){
   if(s.resort){
@@ -552,21 +781,72 @@ function stopIcon(s, isNext){
     html:'<div class="dpin" style="background:'+DAY_META[s.day].color+'"><span>'+s.n+'</span></div>' });
 }
 var resortStop = null;
-TRIP_STOPS.forEach(function(s){
-  if(s.resort) resortStop = s;
-  if(!map || typeof s.lat !== "number") return;
-  s.marker = L.marker([s.lat,s.lng], { icon:stopIcon(s,false), zIndexOffset:(s.resort?900:500) });
-  s.marker.bindPopup(
-    (s.resort
+function popupHtml(s){
+  return (s.resort
       ? '<div class="pop-day" style="color:#1C1C1E">BASE · PADINJARATHARA</div>'+
         '<div class="pop-name">Base · Sagar View Resort</div>'+
         '<div class="pop-note">Reach Fri 5–6 PM · breakfast here Sat, Sun, Mon 9–10 AM · return evenings Sat &amp; Sun</div>'
       : '<div class="pop-day" style="color:'+DAY_META[s.day].color+'">'+esc(DAY_META[s.day].full)+' · '+esc(s.time)+'</div>'+
         '<div class="pop-name">'+esc(s.name)+'</div>'+
         (s.note ? '<div class="pop-note">'+esc(s.note)+'</div>' : ''))+
-    '<a class="pop-nav" href="'+esc(s.link)+'" target="_blank" rel="noopener">Navigate'+(s.resort?' to base':'')+' →</a>',
-    { closeButton:true });
+    '<div class="pop-checkins">'+checkinStatusHtml(s)+'</div>'+
+    '<a class="pop-nav" href="'+esc(s.link)+'" target="_blank" rel="noopener">Navigate'+(s.resort?' to base':'')+' →</a>'+
+    reachedBtnHtml(s, "pop-reached");
+}
+function refreshPopups(){
+  TRIP_STOPS.forEach(function(s){
+    if(s.marker && s.marker.getPopup()) s.marker.setPopupContent(popupHtml(s));
+  });
+}
+TRIP_STOPS.forEach(function(s){
+  if(s.resort) resortStop = s;
+  if(!map || typeof s.lat !== "number") return;
+  s.marker = L.marker([s.lat,s.lng], { icon:stopIcon(s,false), zIndexOffset:(s.resort?900:500) });
+  s.marker.bindPopup(popupHtml(s), { closeButton:true });
 });
+/* Route line: the day's stops joined in visit order, base included where
+   the day starts/ends there. Sunday's Option B gets its own faint branch
+   instead of pretending both options are visited one after the other. */
+var routeLayers = {};
+function routePointsFor(day){
+  var pts = [], alt = null;
+  var stops = TRIP_STOPS.filter(function(s){ return s.day === day; });
+  if(day !== "fri") pts.push([RESORT.lat, RESORT.lng]);
+  stops.forEach(function(s){
+    if(typeof s.lat !== "number") return;
+    if(s.orBefore){ alt = s; return; }
+    pts.push([s.lat, s.lng]);
+  });
+  if(day === "sat" || day === "sun") pts.push([RESORT.lat, RESORT.lng]);
+  return { main:pts, alt:alt };
+}
+if(map){
+  DAY_ORDER.forEach(function(day){
+    var r = routePointsFor(day), layers = [];
+    if(r.main.length > 1){
+      layers.push(L.polyline(r.main, { color:DAY_META[day].color, weight:4, opacity:.8,
+        dashArray:"2 10", lineCap:"round", lineJoin:"round", interactive:false }));
+    }
+    if(r.alt){
+      var whiteHouse = TRIP_STOPS.filter(function(s){ return s.day === day && s.n === 3; })[0];
+      var altPts = [[RESORT.lat, RESORT.lng], [r.alt.lat, r.alt.lng]];
+      if(whiteHouse && typeof whiteHouse.lat === "number") altPts.push([whiteHouse.lat, whiteHouse.lng]);
+      layers.push(L.polyline(altPts, { color:DAY_META[day].color, weight:3, opacity:.4,
+        dashArray:"2 10", lineCap:"round", lineJoin:"round", interactive:false }));
+    }
+    routeLayers[day] = layers;
+  });
+}
+function updateRouteLines(){
+  if(!map) return;
+  DAY_ORDER.forEach(function(day){
+    var show = dayFilter === "all" || dayFilter === day;
+    (routeLayers[day] || []).forEach(function(layer){
+      if(show && !map.hasLayer(layer)) layer.addTo(map);
+      if(!show && map.hasLayer(layer)) map.removeLayer(layer);
+    });
+  });
+}
 function refreshNextHighlight(){
   var next = nextStops();
   TRIP_STOPS.forEach(function(s){
@@ -623,7 +903,9 @@ function renderStopList(){
           '<span class="stime">'+esc(s.time)+'</span>'+num+
           '<span class="sgrow"><span class="sname">'+esc(s.name)+badge+'</span>'+
           (s.note ? '<span class="snote">'+esc(s.note)+'</span>' : '')+'</span>'+
-        '</button>'+nav+'</div>';
+        '</button>'+nav+
+        '<div class="checkinbar"><span class="checkinstatus">'+checkinStatusHtml(s)+'</span>'+
+        reachedBtnHtml(s, "reachedbtn")+'</div></div>';
     });
   });
   $("stopList").innerHTML = html;
@@ -658,8 +940,10 @@ function setDayFilter(day, fit){
       else if(pts.length) map.fitBounds(L.latLngBounds(pts), { padding:[36,36], maxZoom:12 });
     }
   }
+  updateRouteLines();
   updateDayLabel();
   renderStopList();
+  renderNextStop(true);
 }
 document.querySelectorAll(".daychip").forEach(function(chip){
   if(todayDay && chip.getAttribute("data-day") === todayDay){
@@ -682,13 +966,20 @@ setInterval(function(){
     lastTickKey = "";
     if(!manualDay){ setDayFilter(fresh.day, true); refreshNextHighlight(); return; }
   }
+  renderNextStop(false);
   var key = (todayDay||"") + "|" + nextStops().map(function(s){return s.name;}).join(",") +
     "|" + TRIP_STOPS.filter(isPastToday).length;
   if(key === lastTickKey) return;
   lastTickKey = key;
   refreshNextHighlight();
   renderStopList();
+  renderNextStop(true);
 }, 60000);
+/* Re-broadcast my check-ins periodically so a car joining late syncs up
+   even if I am not currently sharing my location. */
+setInterval(function(){
+  if(connectedCount > 0) publishCheckinState();
+}, 45000);
 
 /* ---------- State ---------- */
 var myId = session.clientId;
@@ -707,7 +998,7 @@ document.querySelectorAll(".chip").forEach(function(chip){
     document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===chip ? "true":"false"); });
     session.car = myCar; saveSession(); renderSession();
     if(sharing && hasFreshPos) publishPos(true);
-    renderCars();
+    renderCars(); refreshCheckinUI();
   });
 });
 $("nameInput").addEventListener("input", function(){
@@ -801,6 +1092,7 @@ function connectMqtt(){
     client.on("connect", function(){
       connectedCount++; updateConn();
       client.subscribe(topic, {qos:0});
+      publishCheckinState();
       if(sharing && hasFreshPos) publishPos(true);
     });
     client.on("close", function(){ connectedCount=Math.max(0,connectedCount-1); updateConn(); });
@@ -829,7 +1121,8 @@ function publishPos(force){
   publish({
     type:"pos", id:myId, car:myCar, name:myName(),
     lat:myPos.lat, lng:myPos.lng, acc:myPos.acc,
-    speedKmh:myPos.speedKmh, battery:batteryLevel, ts:now
+    speedKmh:myPos.speedKmh, battery:batteryLevel, ts:now,
+    checkins:session.checkins, checkinRemoved:session.checkinRemoved
   });
 }
 function handleMessage(msg){
@@ -843,7 +1136,16 @@ function handleMessage(msg){
     if(cars[msg.id]){ cars[msg.id].stopped=true; cars[msg.id].ts=msg.ts||Date.now(); updateMarker(cars[msg.id]); renderCars(); }
     return;
   }
+  if(msg.type==="checkin"){
+    if(applyCheckin(msg.stopId, msg.car, msg.name, msg.ts, !!msg.reached)) refreshCheckinUI();
+    return;
+  }
+  if(msg.type==="checkins-state"){
+    if(mergeCheckinState(msg.checkins, msg.checkinRemoved)) refreshCheckinUI();
+    return;
+  }
   if(msg.type!=="pos" || typeof msg.lat!=="number" || typeof msg.lng!=="number") return;
+  if(mergeCheckinState(msg.checkins, msg.checkinRemoved)) refreshCheckinUI();
   var car = cars[msg.id] || { id:msg.id };
   car.car = [1,2,3].indexOf(msg.car)>=0 ? msg.car : 1;
   car.name = String(msg.name||("Car "+car.car)).slice(0,24);
@@ -985,6 +1287,7 @@ function setShareUI(){
     ? "Sharing as "+myName()+" · keep screen on"
     : (sessionActive() ? "Logged in · not sharing" : "Not sharing yet");
   renderSession();
+  renderNextStop(true);
 }
 function requestWakeLock(){
   /* Screen Wake Lock: Android Chrome + iOS 16.4+ Safari. Older iOS has no
@@ -1007,6 +1310,7 @@ function reconnectMqtt(){
   });
 }
 function resumeSharing(){
+  publishCheckinState();
   if(!sharing) return;
   requestWakeLock();
   reconnectMqtt();
@@ -1037,7 +1341,7 @@ function onPosition(pos){
   session.lastPos = { lat:myPos.lat, lng:myPos.lng, acc:myPos.acc,
                       speedKmh:myPos.speedKmh, ts:lastGpsAt };
   if(lastGpsAt - lastSessionPosSave > 10000){ lastSessionPosSave = lastGpsAt; saveSession(); }
-  updateMarker(me); renderCars(); setShareUI();
+  updateMarker(me); renderCars(); setShareUI(); renderNextStop(false);
   if(followMe && map) map.panTo([myPos.lat,myPos.lng]);
   publishPos(false);
 }
@@ -1163,12 +1467,13 @@ $("demoBtn").addEventListener("click", function(){
   var btn=this;
   if(demoTimer){
     clearInterval(demoTimer); demoTimer=null;
+    demoCheckins = {};
     ["demo-2","demo-3"].forEach(function(id){
       if(cars[id] && cars[id].marker && map) map.removeLayer(cars[id].marker);
       delete cars[id];
     });
     btn.setAttribute("aria-pressed","false"); btn.textContent="Try demo cars";
-    renderCars(); return;
+    renderCars(); refreshCheckinUI(); return;
   }
   btn.setAttribute("aria-pressed","true"); btn.textContent="Stop demo cars";
   var t2=0.18, t3=0.10;
