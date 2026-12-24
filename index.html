@@ -249,6 +249,58 @@
   .pop-reached.done{background:var(--green);color:#fff}
   .pop-checkins{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.45}
   .pop-checkins .ok{color:var(--green-dark);font-weight:700}
+  /* In-page navigation (no external map app) */
+  .navpanel{background:var(--card);border-radius:20px;padding:16px 18px;margin:0 0 12px;box-shadow:var(--shadow);scroll-margin-top:84px}
+  .navpanel[hidden]{display:none}
+  body.nav-on #map{height:min(62vh,560px)}
+  .navtop{display:flex;align-items:center;gap:14px}
+  .navicon{width:56px;height:56px;border-radius:50%;flex:0 0 auto;background:var(--blue);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;line-height:1;
+    box-shadow:0 4px 14px rgba(0,122,255,.35)}
+  .navmain{flex:1;min-width:0}
+  .navinstruction{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+  .navturndist{color:var(--blue);font-size:15px;font-weight:700;margin-top:2px}
+  .navend{flex:0 0 auto;min-height:48px;padding:11px 20px;border-radius:999px;border:none;
+    background:rgba(255,59,48,.12);color:var(--danger);font-weight:700;font-size:16px}
+  .navend:active{opacity:.65}
+  .navdest{color:var(--muted);font-size:15px;line-height:1.5;margin-top:12px}
+  .navdest b{color:var(--ink);font-weight:700}
+  .navstats{display:flex;gap:10px;margin-top:12px}
+  .navstat{flex:1;background:var(--bg);border-radius:14px;padding:10px 8px;text-align:center;min-width:0}
+  .navstat b{display:block;font-size:18px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+  .navstat span{color:var(--muted);font-size:12px;font-weight:600}
+  .navnote{display:none;background:rgba(255,149,0,.14);color:#7A4A00;border-radius:14px;
+    padding:11px 14px;font-size:14px;line-height:1.5;margin-top:12px}
+  .navnote.show{display:block}
+  .navactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .navsteps{margin-top:12px;border-top:.5px solid var(--hairline);padding-top:6px}
+  .navsteps summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:15px;
+    padding:8px 0;min-height:40px;display:flex;align-items:center}
+  .navsteps ol{list-style:none;margin:4px 0 6px;padding:0;max-height:300px;overflow-y:auto}
+  .navsteps li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:.5px solid var(--hairline)}
+  .navsteps li:first-child{border-top:none}
+  .navsteps li.passed{opacity:.42}
+  .navsteps li.current{background:rgba(0,122,255,.08);border-radius:12px;padding-left:8px;padding-right:8px}
+  .navsteps .sicon{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--fill);
+    display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:var(--ink)}
+  .navsteps li.current .sicon{background:var(--blue);color:#fff}
+  .navsteps .stext{flex:1;min-width:0;font-size:15px;line-height:1.4}
+  .navsteps .sdist{flex:0 0 auto;color:var(--muted);font-size:13px;font-weight:600;padding-top:2px}
+  .navfoot{color:var(--muted);font-size:13px;line-height:1.55;margin-top:12px}
+  .nextnav{border:none;cursor:pointer;font-family:inherit}
+  .pop-nav{border:none;cursor:pointer;font-family:inherit}
+  .stoprow .snav{background:none;border:none;cursor:pointer;font-family:inherit}
+  .navdestpin{background:transparent;border:none}
+  .navdestpin .dwrap{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
+  .navdestpin .dpin2{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+    background:var(--danger);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:center}
+  .navdestpin .dpin2 span{transform:rotate(45deg);color:#fff;font-size:16px;font-weight:700;line-height:1}
+  .navdestpin .dlabel{margin-top:4px;background:rgba(28,28,30,.88);color:#fff;font-size:12px;font-weight:700;
+    padding:3px 10px;border-radius:999px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+  .navyoupin{background:transparent;border:none}
+  .navyoupin .ydot{width:20px;height:20px;border-radius:50%;background:var(--blue);
+    border:3.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
   footer{color:var(--muted);font-size:13px;line-height:1.6;padding:18px 4px 6px;text-align:center}
 </style>
 </head>
@@ -282,6 +334,33 @@
     <button class="daychip" type="button" data-day="sun" aria-pressed="false">Sun 27</button>
     <button class="daychip" type="button" data-day="mon" aria-pressed="false">Mon 28</button>
   </div>
+
+  <section class="navpanel" id="navPanel" hidden aria-labelledby="navInstruction">
+    <div class="navtop">
+      <div class="navicon" id="navIcon" aria-hidden="true">↑</div>
+      <div class="navmain">
+        <div class="navinstruction" id="navInstruction">Finding route…</div>
+        <div class="navturndist" id="navTurnDist"></div>
+      </div>
+      <button class="navend" id="navEndBtn" type="button">End</button>
+    </div>
+    <div class="navdest" id="navDest"></div>
+    <div class="navstats">
+      <div class="navstat"><b id="navRemain">—</b><span>remaining</span></div>
+      <div class="navstat"><b id="navEta">—</b><span>drive time</span></div>
+      <div class="navstat"><b id="navArrival">—</b><span>arrival</span></div>
+    </div>
+    <div class="navnote" id="navNote" role="status"></div>
+    <div class="navactions">
+      <button class="btn small" id="navOverviewBtn" type="button">Route overview</button>
+      <button class="btn small" id="navRecenterBtn" type="button" aria-pressed="true">Following you</button>
+    </div>
+    <details class="navsteps" id="navStepsWrap">
+      <summary>Turn-by-turn steps</summary>
+      <ol id="navSteps"></ol>
+    </details>
+    <p class="navfoot">Navigation stays in this page — no other map app opens. The road route needs internet; if network drops, a direct direction line is shown and the route is retried automatically. Keep this page open and the screen on while navigating; passenger operates the phone.</p>
+  </section>
 
   <div id="map" aria-label="Live map of all cars and trip stops"></div>
   <div class="maptools">
@@ -333,7 +412,7 @@
 
   <section class="card" aria-labelledby="stopsH">
     <h2 id="stopsH">Trip stops</h2>
-    <p>Base: <b>Sagar View Resort</b>, Padinjarathara — every day starts and ends there. The dotted line on the map connects the day's stops in order. Tap a stop to see it on the map, tap ↗ to navigate, and tap <b>Mark reached</b> when your car arrives — all 3 cars see the tick. If a car falls behind, everyone waits at the next stop.</p>
+    <p>Base: <b>Sagar View Resort</b>, Padinjarathara — every day starts and ends there. The dotted line on the map connects the day's stops in order. Tap a stop to see it on the map, tap ↗ to navigate <b>inside this page</b> (route, distance, ETA and turn-by-turn steps on the same map — no other map app), and tap <b>Mark reached</b> when your car arrives — all 3 cars see the tick. If a car falls behind, everyone waits at the next stop.</p>
     <div id="stopList"></div>
   </section>
 
@@ -346,6 +425,7 @@
       <li>Closed the page? Just reopen it — sharing resumes automatically, no login. While closed, others see your last known location and its time.</li>
       <li>In forest areas network may drop and cars freeze on the map. Normal — wait at the next trip stop if needed.</li>
       <li>Arrived at a stop? Tap <b>Mark reached</b> on that stop (or on the Next stop card) — the other cars see ✓ for your car. Tapped by mistake? Tap it again to undo.</li>
+      <li>Need directions? Tap <b>Navigate</b> on the Next stop card, any stop, the base, or another car — the route, remaining distance, ETA and turn-by-turn steps appear <b>in this page</b> on the same map. No Google Maps or other app opens. Tap <b>End</b> to clear the route. Road routes need internet; in forest areas with no network you will see a direct direction line until the route loads.</li>
       <li>Trip over? Tap <b>Stop sharing</b>, then <b>Log out / reset</b>.</li>
     </ol>
     <p style="margin-top:14px">Tip for tonight: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location.</p>
@@ -365,7 +445,8 @@
 (function(){
 "use strict";
 var RESORT = { name:"Sagar View Resort", lat:11.684751, lng:75.959307 };
-/* Trip stops, day-wise. Coordinates + links are Santosh's Google Maps pins.
+/* Trip stops, day-wise. Coordinates are Santosh's pins; navigation to
+   them happens inside this page (see in-page navigation below).
    start/end are minutes from midnight, used only for next-stop highlighting. */
 var DAY_META = {
   fri:{ label:"Fri 25 Dec", full:"Friday 25 Dec",   color:"#FF9500" },
@@ -376,37 +457,36 @@ var DAY_META = {
 var DAY_ORDER = ["fri","sat","sun","mon"];
 var TRIP_STOPS = [
   { day:"fri", n:1, time:"8–9 AM", start:480, end:540, name:"Breakfast — Vaishali, Channapatna",
-    lat:12.6378552, lng:77.1355402, link:"https://maps.app.goo.gl/kE8jq7E9oeeV2ZMD8", note:"" },
+    lat:12.6378552, lng:77.1355402, note:"" },
   { day:"fri", n:2, time:"11 AM–12 PM", start:660, end:720, name:"Yedamuri Water Falls",
-    lat:12.4160122, lng:76.5939261, link:"https://maps.app.goo.gl/oyUYvayGTb1Zet2v6", note:"" },
+    lat:12.4160122, lng:76.5939261, note:"" },
   { day:"fri", n:3, time:"1–2 PM", start:780, end:840, name:"Lunch — Chettai's Family Restaurant, Hunsur",
-    lat:12.307957, lng:76.306196, link:"https://maps.app.goo.gl/tr4ySeeXDnURLHof7", note:"" },
+    lat:12.307957, lng:76.306196, note:"" },
   { day:"fri", n:4, time:"5–6 PM", start:1020, end:1080, name:"Reach Base — Sagar View Resort",
-    lat:RESORT.lat, lng:RESORT.lng, resort:true,
-    link:"https://www.google.com/maps/dir/?api=1&destination="+RESORT.lat+","+RESORT.lng, note:"Base · Padinjarathara · stay" },
+    lat:RESORT.lat, lng:RESORT.lng, resort:true, note:"Base · Padinjarathara · stay" },
   { day:"sat", time:"9–10 AM", start:540, end:600, name:"Breakfast at base — Sagar View Resort", resortRow:true, note:"" },
   { day:"sat", n:1, time:"After breakfast", start:600, end:1020, name:"Vythiri Park",
-    lat:11.5626753, lng:76.0422992, link:"https://maps.app.goo.gl/xzPKQepJ73Y2dmQ76", note:"Booking done · ~₹750/adult" },
+    lat:11.5626753, lng:76.0422992, note:"Booking done · ~₹750/adult" },
   { day:"sat", n:2, time:"Evening sunset", start:1050, end:1140, name:"Lakkidi View Point",
-    lat:11.5121995, lng:76.0189339, link:"https://maps.app.goo.gl/bDCB5byxssKA94Ad9", note:"Sunset point" },
+    lat:11.5121995, lng:76.0189339, note:"Sunset point" },
   { day:"sat", time:"Evening", start:1140, end:1260, name:"Return to base — Sagar View Resort", resortRow:true, note:"" },
   { day:"sun", time:"9–10 AM", start:540, end:600, name:"Breakfast at base — Sagar View Resort", resortRow:true, note:"" },
   { day:"sun", n:1, time:"10 AM–12 PM", start:600, end:720, name:"Banasura Sagar Dam",
-    lat:11.6711948, lng:75.9560021, link:"https://maps.app.goo.gl/XfJ9vPPDAd57tugHA", note:"Option A · Boating, kids play, games" },
+    lat:11.6711948, lng:75.9560021, note:"Option A · Boating, kids play, games" },
   { day:"sun", n:2, time:"10 AM–12 PM", start:600, end:720, name:"Meenmutty Waterfalls (Banasuramala)",
-    lat:11.6777206, lng:75.9356808, link:"https://maps.app.goo.gl/3DC6hxuiJFmFKDam8", note:"Option B · Small trekking, low water level", orBefore:true },
+    lat:11.6777206, lng:75.9356808, note:"Option B · Small trekking, low water level", orBefore:true },
   { day:"sun", n:3, time:"1–2 PM", start:780, end:840, name:"Lunch — White House Family Restaurant, Padinjarathara",
-    lat:11.67422, lng:75.968038, link:"https://maps.app.goo.gl/VzVTMUyh1jxFtFGy7", note:"" },
+    lat:11.67422, lng:75.968038, note:"" },
   { day:"sun", n:4, time:"After lunch", start:840, end:1080, name:"Wayanad Adventure Camp",
-    lat:11.6499746, lng:75.9827556, link:"https://maps.app.goo.gl/E5jjsTDPAW7N9QkK7", note:"" },
+    lat:11.6499746, lng:75.9827556, note:"" },
   { day:"sun", time:"Evening", start:1080, end:1260, name:"Return to base — Sagar View Resort", resortRow:true, note:"" },
   { day:"mon", time:"9–10 AM", start:540, end:600, name:"Breakfast at base — Sagar View Resort", resortRow:true, note:"" },
   { day:"mon", n:1, time:"After breakfast", start:600, end:750, name:"Karapuzha Dam, Adventure Park & Garden",
-    lat:11.6182901, lng:76.1678346, link:"https://maps.app.goo.gl/23sNkBbtHNWW2qi99", note:"" },
+    lat:11.6182901, lng:76.1678346, note:"" },
   { day:"mon", n:2, time:"Lunch", start:750, end:840, name:"Lunch — Mint Flower Restaurant, Sultan Bathery",
-    lat:11.6648664, lng:76.2625842, link:"https://maps.app.goo.gl/unzQfQEyg9sQCVCJA", note:"" },
+    lat:11.6648664, lng:76.2625842, note:"" },
   { day:"mon", n:3, time:"2–3 PM", start:840, end:900, name:"Lunch — Poojari's Fish Land",
-    lat:12.3778325, lng:76.6664621, link:"https://maps.app.goo.gl/fNofCSdfvmL53yD2A", note:"Mysore side, on the way home" },
+    lat:12.3778325, lng:76.6664621, note:"Mysore side, on the way home" },
   { day:"mon", time:"8–9 PM", start:1200, end:1260, name:"Reach home", note:"" }
 ];
 var CAR_COLORS = {1:"#F23327", 2:"#007AFF", 3:"#8792A2"};
@@ -749,11 +829,9 @@ function stopCoords(s){
   if(s.resortRow) return { lat:RESORT.lat, lng:RESORT.lng };
   return null;
 }
-function stopNavLink(s){
-  if(s.link) return s.link;
-  if(s.resortRow) return "https://www.google.com/maps/dir/?api=1&destination=" + RESORT.lat + "," + RESORT.lng;
-  return null;
-}
+/* Navigate always stays in this page — buttons carry the stop id and
+   the in-page navigation section below draws the road route. */
+function stopCanNavigate(s){ return !!stopCoords(s); }
 var nextCardKey = "";
 function renderNextStop(force){
   var card = $("nextCard");
@@ -781,7 +859,7 @@ function renderNextStop(force){
   var html = '<span class="nextlabel" id="nextLabel">➤ ' + esc(info.label) + '</span>';
   info.entries.forEach(function(s, i){
     if(i > 0) html += '<div class="orline" style="padding-left:0;margin-top:10px">or</div>';
-    var nav = stopNavLink(s);
+    var nav = stopCanNavigate(s);
     html += '<div class="nextentry"><div class="nextinfo">' +
       '<div class="nextname">' + esc(s.name) + '</div>' +
       '<div class="nextmeta">' + esc(DAY_META[s.day].label) + ' · ' + esc(s.time) +
@@ -789,7 +867,7 @@ function renderNextStop(force){
       '<span data-nextdist="' + s.id + '">' + nextDistHtml(s) + '</span></div>' +
       '<div class="checkinstatus" style="margin-top:5px">' + checkinStatusHtml(s) + '</div></div>' +
       '<div class="nextactions">' +
-      (nav ? '<a class="nextnav" href="' + esc(nav) + '" target="_blank" rel="noopener">Navigate →</a>' : '') +
+      (nav ? '<button type="button" class="nextnav" data-nav-stop="' + s.id + '">Navigate →</button>' : '') +
       reachedBtnHtml(s, "reachedbtn") +
       '</div></div>';
   });
@@ -825,7 +903,7 @@ function popupHtml(s){
         '<div class="pop-name">'+esc(s.name)+'</div>'+
         (s.note ? '<div class="pop-note">'+esc(s.note)+'</div>' : ''))+
     '<div class="pop-checkins">'+checkinStatusHtml(s)+'</div>'+
-    '<a class="pop-nav" href="'+esc(s.link)+'" target="_blank" rel="noopener">Navigate'+(s.resort?' to base':'')+' →</a>'+
+    '<button type="button" class="pop-nav" data-nav-stop="'+s.id+'">Navigate'+(s.resort?' to base':'')+' →</button>'+
     reachedBtnHtml(s, "pop-reached");
 }
 function refreshPopups(){
@@ -928,11 +1006,9 @@ function renderStopList(){
       var num = s.n
         ? '<span class="snum" style="background:'+DAY_META[day].color+'">'+(s.resort?"⌂":s.n)+'</span>'
         : '<span class="snum" style="background:#C7C7CC">'+(s.resortRow?"⌂":"✓")+'</span>';
-      var nav = s.link
-        ? '<a class="snav" href="'+esc(s.link)+'" target="_blank" rel="noopener" aria-label="Navigate to '+esc(s.name)+'">↗</a>'
-        : (s.resortRow
-            ? '<a class="snav" href="https://www.google.com/maps/dir/?api=1&destination='+RESORT.lat+','+RESORT.lng+'" target="_blank" rel="noopener" aria-label="Navigate to Sagar View Resort">↗</a>'
-            : '');
+      var nav = stopCanNavigate(s)
+        ? '<button type="button" class="snav" data-nav-stop="'+s.id+'" aria-label="Navigate to '+esc(s.name)+' in this page">↗</button>'
+        : '';
       html += '<div class="stoprow'+(isPastToday(s) && !isNext ? " past" : "")+'">'+
         '<button class="stopmain" type="button" data-stop="'+idx+'">'+
           '<span class="stime">'+esc(s.time)+'</span>'+num+
@@ -1237,7 +1313,7 @@ function renderCars(){
         carIconSvg(car.car, stale||car.stopped)+'</div>'+
       '<div class="carbody"><div class="carname">'+esc(carDisplayName(car))+(car.demo?' <small style="color:var(--muted);font-weight:600">(demo)</small>':"")+'</div>'+
       '<div class="carmeta">'+bits.join(" · ")+'<br><span class="ago">'+status+'</span></div>'+
-      (car.mine ? "" : '<a class="btn navbtn" href="https://www.google.com/maps/dir/?api=1&destination='+car.lat+','+car.lng+'" target="_blank" rel="noopener">Navigate to this car →</a>')+
+      (car.mine ? "" : '<button type="button" class="btn navbtn" data-nav-car="'+esc(car.id)+'">Navigate to this car →</button>')+
       '</div></div>';
   }
   var html = "";
@@ -1381,13 +1457,12 @@ function onPosition(pos){
   if(lastGpsAt - lastSessionPosSave > 10000){ lastSessionPosSave = lastGpsAt; saveSession(); }
   updateMarker(me); renderCars(); setShareUI(); renderNextStop(false);
   if(followMe && map) map.panTo([myPos.lat,myPos.lng]);
+  if(typeof navOnPosition === "function") navOnPosition();
   publishPos(false);
 }
 function onPositionError(err){
   if(err && err.code===1){
-    showNotice("<b>Location permission is off.</b> This page cannot share your car without it.<br><br>"+
-      "<b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari Websites (or Wayanad Trip - Moonu Car Oru Trip, if installed) → While Using the App, and turn on Precise Location. Then refresh this page.<br>"+
-      "<b>Android:</b> tap the lock / tune icon in the Chrome address bar → Permissions → Location → Allow. If installed as an app: Settings → Apps → Wayanad Trip - Moonu Car Oru Trip → Permissions → Location → Allow only while using the app. Then refresh this page.");
+    showNotice(locationHelpHtml());
     stopSharing(false);
   } else if(err && err.code===2){
     showNotice("<b>GPS signal not found yet.</b> Move near a window or outside, keep the page open, and wait a minute. Sharing will start automatically when GPS is found.");
@@ -1421,6 +1496,7 @@ function startSharing(auto){
   session.sharing = true;
   saveSession();
   sharing = true; setShareUI(); requestWakeLock();
+  if(typeof navStopWatch === "function") navStopWatch(); /* sharing watch now feeds navigation */
   startWatch();
   if(heartbeat) clearInterval(heartbeat);
   heartbeat = setInterval(function(){ if(sharing && hasFreshPos) publishPos(true); }, 12000);
@@ -1440,6 +1516,8 @@ function stopSharing(announce){
   if(wakeLock){ try{ var rel=wakeLock.release(); if(rel && rel.catch) rel.catch(function(){}); }catch(e){} wakeLock=null; }
   if(cars[myId]){ cars[myId].stopped=true; updateMarker(cars[myId]); renderCars(); }
   setShareUI();
+  /* Navigation keeps its own GPS watch if sharing stops mid-route. */
+  if(typeof navState !== "undefined" && navState && typeof navStartWatch === "function") navStartWatch();
 }
 $("startBtn").addEventListener("click", function(){
   if(sharing) stopSharing(true); else startSharing(false);
@@ -1490,6 +1568,538 @@ window.addEventListener("pagehide", function(){
   if(loggedOut) return;
   saveSession();
   if(sharing) publish({ type:"stop", id:myId, car:myCar, name:myName(), ts:Date.now() });
+});
+
+/* ---------- In-page navigation (no external map app) ----------
+   Every Navigate button routes inside this page: driving route from
+   the OSRM public router drawn on the same Leaflet map, with live
+   remaining distance / ETA / next turn as GPS moves. If the road
+   route cannot load (forest network), a dashed direct line is shown
+   and the route is retried automatically. */
+var navState = null;      /* active navigation, or null */
+var navPos = null, navPosAt = 0, navWatchId = null, navToken = 0;
+var navRouteCasing = null, navRouteLine = null, navDestMarker = null, navYouMarker = null;
+
+function locationHelpHtml(){
+  return "<b>Location permission is off.</b> Navigation and sharing need it to know where your car is.<br><br>"+
+    "<b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari Websites (or Wayanad Trip - Moonu Car Oru Trip, if installed) → While Using the App, and turn on Precise Location. Then refresh this page.<br>"+
+    "<b>Android:</b> tap the lock / tune icon in the Chrome address bar → Permissions → Location → Allow. If installed as an app: Settings → Apps → Wayanad Trip - Moonu Car Oru Trip → Permissions → Location → Allow only while using the app. Then refresh this page.";
+}
+function fmtMeters(m){
+  if(m == null || !isFinite(m)) return "—";
+  if(m < 1000) return Math.max(10, Math.round(m/10)*10) + " m";
+  var km = m/1000;
+  return (km < 10 ? km.toFixed(1) : Math.round(km)) + " km";
+}
+function fmtDuration(sec){
+  if(sec == null || !isFinite(sec)) return "—";
+  var mins = Math.max(1, Math.round(sec/60));
+  if(mins < 60) return mins + " min";
+  var h = Math.floor(mins/60), m = mins % 60;
+  return h + " hr" + (m ? " " + m + " min" : "");
+}
+function fmtClock(ts){
+  try{ return new Date(ts).toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"}); }
+  catch(e){ return ""; }
+}
+function navInstructionFor(step, destName){
+  var man = step.maneuver || {}, type = man.type || "", mod = man.modifier || "";
+  var road = step.name || step.ref || "";
+  var onto = road ? " onto " + road : "";
+  var text;
+  if(type === "depart") text = "Head" + (mod ? " " + mod : "") + (road ? " on " + road : "");
+  else if(type === "arrive") text = "Arrive at " + destName;
+  else if(type === "turn" || type === "end of road") text = "Turn " + mod + onto;
+  else if(type === "continue") text = "Continue" + (mod && mod !== "straight" ? " " + mod : "") + onto;
+  else if(type === "new name") text = "Continue" + onto;
+  else if(type === "merge") text = "Merge" + (mod ? " " + mod : "") + onto;
+  else if(type === "on ramp") text = "Take the ramp" + onto;
+  else if(type === "off ramp") text = "Take the exit" + onto;
+  else if(type === "fork") text = "Keep " + mod + onto;
+  else if(type === "roundabout" || type === "rotary" || type === "roundabout turn" || type === "exit roundabout"){
+    text = "At the roundabout" + (man.exit ? ", take exit " + man.exit : (mod ? ", turn " + mod : "")) + onto;
+  }
+  else if(type === "notification") text = road ? "Continue on " + road : "Continue";
+  else text = (type ? type.charAt(0).toUpperCase() + type.slice(1) : "Continue") + (mod ? " " + mod : "") + onto;
+  return text.replace(/\s+/g, " ").trim();
+}
+function navIconFor(step){
+  var man = (step && step.maneuver) || {}, type = man.type || "", mod = man.modifier || "";
+  if(type === "arrive") return "⚑";
+  if(type.indexOf("roundabout") >= 0 || type === "rotary") return "⟳";
+  if(mod === "uturn") return "↩";
+  if(mod === "sharp left") return "⤺";
+  if(mod === "sharp right") return "⤻";
+  if(mod === "slight left") return "↖";
+  if(mod === "slight right") return "↗";
+  if(mod === "left") return "↰";
+  if(mod === "right") return "↱";
+  return "↑";
+}
+function currentNavPos(){
+  if(sharing && myPos && hasFreshPos && Date.now() - lastGpsAt < 120000) return myPos;
+  if(navPos && Date.now() - navPosAt < 120000) return navPos;
+  if(sharing && myPos) return myPos;
+  return navPos;
+}
+function navSetNote(html){
+  var n = $("navNote");
+  if(html){ n.innerHTML = html; n.classList.add("show"); }
+  else { n.innerHTML = ""; n.classList.remove("show"); }
+}
+function navSetRecenterBtn(){
+  var b = $("navRecenterBtn");
+  var following = !!(navState && navState.follow);
+  b.textContent = following ? "Following you" : "Recenter";
+  b.setAttribute("aria-pressed", following ? "true" : "false");
+}
+function navDrawDest(){
+  if(!map || !navState) return;
+  var d = navState.dest;
+  var icon = L.divIcon({ className:"navdestpin", iconSize:[0,0],
+    html:'<div class="dwrap"><div class="dpin2"><span>⚑</span></div>'+
+         '<div class="dlabel">'+esc(d.name)+'</div></div>' });
+  if(!navDestMarker){
+    navDestMarker = L.marker([d.lat,d.lng], { icon:icon, zIndexOffset:1200 }).addTo(map);
+  } else {
+    navDestMarker.setLatLng([d.lat,d.lng]);
+    navDestMarker.setIcon(icon);
+  }
+}
+function navDrawYou(){
+  if(!map) return;
+  var pos = currentNavPos();
+  if(!navState || !pos || sharing){
+    /* While sharing, your car icon already shows where you are. */
+    if(navYouMarker){ map.removeLayer(navYouMarker); navYouMarker = null; }
+    return;
+  }
+  var icon = L.divIcon({ className:"navyoupin", iconSize:[0,0], html:'<div class="ydot"></div>' });
+  if(!navYouMarker) navYouMarker = L.marker([pos.lat,pos.lng], { icon:icon, zIndexOffset:1150 }).addTo(map);
+  else navYouMarker.setLatLng([pos.lat,pos.lng]);
+}
+function navClearLines(){
+  if(map){
+    if(navRouteCasing) map.removeLayer(navRouteCasing);
+    if(navRouteLine) map.removeLayer(navRouteLine);
+  }
+  navRouteCasing = null; navRouteLine = null;
+}
+function navDrawRouteLine(){
+  navClearLines();
+  if(!map || !navState) return;
+  if(navState.mode === "road" && navState.coords && navState.coords.length > 1){
+    /* Bold iOS-blue solid line — clearly different from the dotted day route. */
+    navRouteCasing = L.polyline(navState.coords, { color:"#FFFFFF", weight:10, opacity:.92,
+      lineCap:"round", lineJoin:"round", interactive:false }).addTo(map);
+    navRouteLine = L.polyline(navState.coords, { color:"#007AFF", weight:6, opacity:1,
+      lineCap:"round", lineJoin:"round", interactive:false }).addTo(map);
+  } else if(navState.mode === "direct"){
+    var pos = currentNavPos();
+    if(pos){
+      navRouteLine = L.polyline([[pos.lat,pos.lng],[navState.dest.lat,navState.dest.lng]],
+        { color:"#007AFF", weight:5, opacity:.9, dashArray:"3 12",
+          lineCap:"round", interactive:false }).addTo(map);
+    }
+  }
+}
+function navFitRoute(){
+  if(!map || !navState) return;
+  var pts = [];
+  if(navState.coords && navState.coords.length > 1) pts = navState.coords;
+  else {
+    var pos = currentNavPos();
+    if(pos) pts.push([pos.lat,pos.lng]);
+    pts.push([navState.dest.lat,navState.dest.lng]);
+  }
+  if(pts.length === 1) map.setView(pts[0], 13);
+  else if(pts.length) map.fitBounds(L.latLngBounds(pts), { padding:[42,42] });
+}
+function navRenderSteps(){
+  var ol = $("navSteps");
+  if(!navState || !navState.steps.length){
+    ol.innerHTML = '<li><span class="stext" style="color:var(--muted)">'+
+      (navState && navState.mode === "direct"
+        ? "Road steps unavailable right now — follow the direct direction line. Steps appear automatically when the road route loads."
+        : "Steps will appear when the road route loads.")+'</span></li>';
+    return;
+  }
+  ol.innerHTML = navState.steps.map(function(s, i){
+    return '<li data-navstep="'+i+'"><span class="sicon" aria-hidden="true">'+s.icon+'</span>'+
+      '<span class="stext">'+esc(s.instruction)+'</span>'+
+      '<span class="sdist">'+(s.distance > 0 ? fmtMeters(s.distance) : "")+'</span></li>';
+  }).join("");
+}
+function navProjectOnRoute(pos){
+  var coords = navState.coords, cum = navState.cum;
+  var kx = 111320 * Math.cos(pos.lat * Math.PI/180), ky = 110540;
+  var px = pos.lng * kx, py = pos.lat * ky;
+  var best = { along:0, off:Infinity };
+  for(var i = 0; i < coords.length - 1; i++){
+    var ax = coords[i][1]*kx, ay = coords[i][0]*ky;
+    var bx = coords[i+1][1]*kx, by = coords[i+1][0]*ky;
+    var dx = bx-ax, dy = by-ay;
+    var len2 = dx*dx + dy*dy;
+    var t = len2 ? ((px-ax)*dx + (py-ay)*dy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    var ox = px - (ax + t*dx), oy = py - (ay + t*dy);
+    var off = Math.sqrt(ox*ox + oy*oy);
+    if(off < best.off) best = { along: cum[i] + t*(cum[i+1]-cum[i]), off: off };
+  }
+  return best;
+}
+function navUpdateProgress(force){
+  if(!navState) return;
+  var now = Date.now();
+  if(!force && now - (navState.lastCalcAt || 0) < 2000){
+    var p0 = currentNavPos();
+    if(navState.follow && map && p0) map.panTo([p0.lat,p0.lng]);
+    return;
+  }
+  navState.lastCalcAt = now;
+  var pos = currentNavPos(), d = navState.dest;
+  $("navDest").innerHTML = "➤ <b>" + esc(d.name) + "</b>" +
+    (d.carId ? " · live car position" : "");
+  navDrawYou();
+
+  if(!pos){
+    if(navState.mode !== "loading"){
+      $("navIcon").textContent = "◎";
+      $("navInstruction").textContent = "Waiting for your location…";
+      $("navTurnDist").textContent = "Allow location permission to start directions";
+      $("navRemain").textContent = "—"; $("navEta").textContent = "—"; $("navArrival").textContent = "—";
+    }
+    return;
+  }
+  if(navState.mode === "needloc" && !navState.fetching){
+    navFetchRoute(pos, true);
+    return;
+  }
+  if(navState.mode === "loading"){
+    $("navInstruction").textContent = "Finding route…";
+    $("navTurnDist").textContent = "Getting the road route";
+    if(navState.follow && map) map.panTo([pos.lat,pos.lng]);
+    return;
+  }
+
+  var remaining = null, remainDur = null, nextIdx = -1, arrived = false;
+  if(navState.mode === "road" && navState.coords){
+    var proj = navProjectOnRoute(pos);
+    remaining = Math.max(0, navState.totalDist - proj.along);
+    remainDur = navState.totalDist > 0 ? navState.totalDur * (remaining / navState.totalDist) : 0;
+    arrived = remaining < 60;
+    for(var i = 1; i < navState.steps.length; i++){
+      if(navState.steps[i].cumDist > proj.along + 20){ nextIdx = i; break; }
+    }
+    if(arrived){
+      $("navIcon").textContent = "⚑";
+      $("navInstruction").textContent = "You have arrived";
+      $("navTurnDist").textContent = d.name;
+      navSetNote("<b>Arrived.</b> Tap <b>End</b> to clear the route" +
+        (d.stopId ? ", and <b>Mark reached</b> on the stop so the other cars see your tick." : "."));
+    } else if(nextIdx >= 0){
+      var step = navState.steps[nextIdx];
+      $("navIcon").textContent = step.icon;
+      $("navInstruction").textContent = step.instruction;
+      $("navTurnDist").textContent = "in " + fmtMeters(Math.max(0, step.cumDist - proj.along));
+      if(!navState.rerouting) navSetNote("");
+    } else {
+      $("navIcon").textContent = "↑";
+      $("navInstruction").textContent = "Continue to " + d.name;
+      $("navTurnDist").textContent = "in " + fmtMeters(remaining);
+      if(!navState.rerouting) navSetNote("");
+    }
+    /* Off route? Re-route, at most once every 20 seconds. */
+    if(!arrived && proj.off > 150 && !navState.fetching && now - navState.lastFetchAt > 20000){
+      navState.rerouting = true;
+      navSetNote("You are off the route — <b>re-routing</b> from where you are…");
+      navFetchRoute(pos, false);
+    }
+  } else if(navState.mode === "direct"){
+    remaining = haversineKm(pos.lat,pos.lng,d.lat,d.lng) * 1000;
+    arrived = remaining < 60;
+    $("navIcon").textContent = arrived ? "⚑" : "➤";
+    $("navInstruction").textContent = arrived ? "You have arrived" : "Head towards " + d.name;
+    $("navTurnDist").textContent = arrived ? d.name : fmtMeters(remaining) + " straight-line";
+    if(arrived){
+      navSetNote("<b>Arrived.</b> Tap <b>End</b> to clear the route" +
+        (d.stopId ? ", and <b>Mark reached</b> on the stop so the other cars see your tick." : "."));
+    } else {
+      navSetNote("<b>Road route unavailable — showing direct direction.</b> " +
+        "Distance above is straight-line. The road route is retried automatically when network returns.");
+    }
+    if(navRouteLine) navRouteLine.setLatLngs([[pos.lat,pos.lng],[d.lat,d.lng]]);
+    else navDrawRouteLine();
+    if(!arrived && !navState.fetching && now - navState.lastFetchAt > 30000 &&
+       navigator.onLine !== false){
+      navFetchRoute(pos, false);
+    }
+  }
+  $("navRemain").textContent = fmtMeters(remaining);
+  $("navEta").textContent = remainDur == null ? "—" : fmtDuration(remainDur);
+  $("navArrival").textContent = remainDur == null ? "—" : fmtClock(now + remainDur*1000);
+
+  /* Highlight the next step in the turn-by-turn list. */
+  var items = $("navSteps").querySelectorAll("[data-navstep]");
+  items.forEach(function(li){
+    var idx = parseInt(li.getAttribute("data-navstep"), 10);
+    li.classList.toggle("current", !arrived && idx === nextIdx);
+    li.classList.toggle("passed", arrived || (nextIdx >= 0 && idx < nextIdx));
+  });
+
+  if(navState.follow && map) map.panTo([pos.lat,pos.lng]);
+}
+function navFetchRoute(origin, fit){
+  if(!navState || navState.fetching) return;
+  var token = navState.token, d = navState.dest;
+  navState.fetching = true;
+  navState.lastFetchAt = Date.now();
+  if(navState.mode !== "road" && navState.mode !== "direct") navState.mode = "loading";
+  navUpdateProgress(true);
+  var url = "https://router.project-osrm.org/route/v1/driving/" +
+    origin.lng.toFixed(6) + "," + origin.lat.toFixed(6) + ";" +
+    d.lng.toFixed(6) + "," + d.lat.toFixed(6) +
+    "?overview=full&geometries=geojson&steps=true";
+  var opts = {};
+  var timer = null;
+  if(window.AbortController){
+    var ctrl = new AbortController();
+    opts.signal = ctrl.signal;
+    timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 15000);
+  }
+  fetch(url, opts).then(function(res){
+    if(timer) clearTimeout(timer);
+    if(!res.ok) throw new Error("route http " + res.status);
+    return res.json();
+  }).then(function(data){
+    if(!navState || navState.token !== token) return;
+    navState.fetching = false;
+    navState.rerouting = false;
+    if(!data || data.code !== "Ok" || !data.routes || !data.routes.length ||
+       !data.routes[0].geometry || !data.routes[0].geometry.coordinates){
+      throw new Error("no route");
+    }
+    var route = data.routes[0];
+    navState.coords = route.geometry.coordinates.map(function(c){ return [c[1], c[0]]; });
+    navState.cum = [0];
+    for(var i = 1; i < navState.coords.length; i++){
+      navState.cum.push(navState.cum[i-1] + haversineKm(
+        navState.coords[i-1][0], navState.coords[i-1][1],
+        navState.coords[i][0], navState.coords[i][1]) * 1000);
+    }
+    navState.totalDist = route.distance;
+    navState.totalDur = route.duration;
+    var rawSteps = (route.legs && route.legs[0] && route.legs[0].steps) || [];
+    var cumDist = 0;
+    navState.steps = rawSteps.map(function(s){
+      var step = { maneuver:s.maneuver, name:s.name, ref:s.ref,
+        distance:s.distance || 0, duration:s.duration || 0, cumDist:cumDist };
+      step.instruction = navInstructionFor(step, d.name);
+      step.icon = navIconFor(step);
+      cumDist += step.distance;
+      return step;
+    });
+    navState.mode = "road";
+    navSetNote("");
+    navDrawDest();
+    navDrawRouteLine();
+    navRenderSteps();
+    if(fit) navFitRoute();
+    navUpdateProgress(true);
+  }).catch(function(){
+    if(timer) clearTimeout(timer);
+    if(!navState || navState.token !== token) return;
+    navState.fetching = false;
+    navState.rerouting = false;
+    if(navState.mode === "road" && navState.coords){
+      /* Keep the last good route; it will re-route when network returns. */
+      navSetNote("Network dropped — keeping the last route. It will re-route automatically when you are back online.");
+      navUpdateProgress(true);
+      return;
+    }
+    navState.mode = "direct";
+    navState.coords = null; navState.steps = [];
+    navDrawDest();
+    navDrawRouteLine();
+    navRenderSteps();
+    if(fit) navFitRoute();
+    navUpdateProgress(true);
+  });
+}
+function navStartWatch(){
+  if(navWatchId != null || !navigator.geolocation) return;
+  navWatchId = navigator.geolocation.watchPosition(function(pos){
+    navPos = { lat:pos.coords.latitude, lng:pos.coords.longitude,
+               acc:Math.round(pos.coords.accuracy || 0) };
+    navPosAt = Date.now();
+    if(navState) navUpdateProgress(false);
+  }, function(err){
+    if(err && err.code === 1 && navState && !navState.permWarned){
+      navState.permWarned = true;
+      if(navState.mode === "loading") navState.mode = "needloc";
+      navSetNote("<b>Location permission is off.</b> The destination is shown on the map — " +
+        "allow location (help shown below) or tap <b>Start sharing</b>, and directions will begin here.");
+      showNotice(locationHelpHtml());
+      navUpdateProgress(true);
+    }
+  }, { enableHighAccuracy:true, maximumAge:5000, timeout:30000 });
+}
+function navStopWatch(){
+  if(navWatchId != null && navigator.geolocation){
+    try{ navigator.geolocation.clearWatch(navWatchId); }catch(e){}
+  }
+  navWatchId = null;
+}
+function startNavigation(dest){
+  if(!dest || typeof dest.lat !== "number" || typeof dest.lng !== "number") return;
+  navClearLines();
+  navState = { dest:dest, mode:"loading", follow:true, coords:null, cum:null,
+    steps:[], totalDist:0, totalDur:0, fetching:false, rerouting:false,
+    lastFetchAt:0, lastCalcAt:0, token:++navToken, permWarned:false };
+  document.body.classList.add("nav-on");
+  $("navPanel").hidden = false;
+  $("navStepsWrap").open = false;
+  $("navIcon").textContent = "↑";
+  $("navInstruction").textContent = "Finding route…";
+  $("navTurnDist").textContent = "";
+  $("navRemain").textContent = "—"; $("navEta").textContent = "—"; $("navArrival").textContent = "—";
+  navSetNote("");
+  navSetRecenterBtn();
+  navRenderSteps();
+  navDrawDest();
+  if(map) map.closePopup();
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("navPanel").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block:"start" });
+
+  var origin = currentNavPos();
+  var originFresh = origin && ((sharing && hasFreshPos && Date.now() - lastGpsAt < 120000) ||
+                               (navPos && Date.now() - navPosAt < 120000));
+  if(!sharing) navStartWatch();
+  if(origin && originFresh){
+    navFetchRoute(origin, true);
+  } else if(navigator.geolocation && window.isSecureContext){
+    /* One-time GPS fix for the route start; the watch keeps it live. */
+    navigator.geolocation.getCurrentPosition(function(pos){
+      navPos = { lat:pos.coords.latitude, lng:pos.coords.longitude,
+                 acc:Math.round(pos.coords.accuracy || 0) };
+      navPosAt = Date.now();
+      if(navState) navFetchRoute(navPos, true);
+    }, function(err){
+      if(!navState) return;
+      navState.mode = "needloc";
+      navDrawDest();
+      if(map) map.setView([dest.lat,dest.lng], Math.max(map.getZoom(), 13));
+      navSetNote("<b>Your location is needed for directions.</b> The destination is shown on the map — " +
+        "allow location permission, or tap <b>Start sharing</b> below, and the route will appear here.");
+      if(err && err.code === 1 && !navState.permWarned){
+        navState.permWarned = true;
+        showNotice(locationHelpHtml());
+      }
+      navUpdateProgress(true);
+    }, { enableHighAccuracy:true, maximumAge:10000, timeout:20000 });
+    navUpdateProgress(true);
+  } else {
+    navState.mode = "needloc";
+    if(map) map.setView([dest.lat,dest.lng], Math.max(map.getZoom(), 13));
+    navSetNote("<b>Your location is needed for directions.</b> The destination is shown on the map. " +
+      "Please open this page from its secure https link in Safari (iPhone) or Chrome (Android) and allow location.");
+    navUpdateProgress(true);
+  }
+}
+function endNavigation(){
+  navToken++;
+  navState = null;
+  navClearLines();
+  if(map){
+    if(navDestMarker) map.removeLayer(navDestMarker);
+    if(navYouMarker) map.removeLayer(navYouMarker);
+  }
+  navDestMarker = null; navYouMarker = null;
+  if(!sharing) navStopWatch();
+  $("navPanel").hidden = true;
+  document.body.classList.remove("nav-on");
+}
+function navOnPosition(){
+  /* Called from the sharing GPS watch — navigation follows the same fix. */
+  navPos = myPos; navPosAt = Date.now();
+  if(navState) navUpdateProgress(false);
+}
+$("navEndBtn").addEventListener("click", endNavigation);
+$("navOverviewBtn").addEventListener("click", function(){
+  if(!navState) return;
+  navState.follow = false;
+  navSetRecenterBtn();
+  navFitRoute();
+});
+$("navRecenterBtn").addEventListener("click", function(){
+  if(!navState) return;
+  navState.follow = true;
+  navSetRecenterBtn();
+  var pos = currentNavPos();
+  if(pos && map) map.setView([pos.lat,pos.lng], Math.max(map.getZoom(), 16));
+  else navSetNote("Waiting for your GPS position — the map will centre on you as soon as it arrives.");
+});
+if(map){
+  /* Manual pan pauses follow-me until Recenter is tapped. */
+  map.on("dragstart", function(){
+    if(navState && navState.follow){
+      navState.follow = false;
+      navSetRecenterBtn();
+    }
+  });
+}
+document.addEventListener("click", function(ev){
+  var stopBtn = ev.target && ev.target.closest ? ev.target.closest("[data-nav-stop]") : null;
+  if(stopBtn){
+    var s = stopById(stopBtn.getAttribute("data-nav-stop"));
+    var c = s && stopCoords(s);
+    if(s && c){
+      startNavigation({
+        name: s.resort ? "Base · Sagar View Resort" : s.name,
+        lat:c.lat, lng:c.lng, stopId:s.id
+      });
+    }
+    return;
+  }
+  var carBtn = ev.target && ev.target.closest ? ev.target.closest("[data-nav-car]") : null;
+  if(carBtn){
+    var car = cars[carBtn.getAttribute("data-nav-car")];
+    if(car){
+      startNavigation({ name:carDisplayName(car), lat:car.lat, lng:car.lng, carId:car.id });
+    }
+  }
+});
+/* A destination car keeps moving: follow it with throttled re-routes.
+   Also retry the road route while in direct-line fallback. */
+setInterval(function(){
+  if(!navState || navState.fetching) return;
+  var pos = currentNavPos();
+  if(navState.dest.carId){
+    var car = cars[navState.dest.carId];
+    if(car){
+      var moved = haversineKm(navState.dest.lat, navState.dest.lng, car.lat, car.lng) * 1000;
+      if(moved > 200){
+        navState.dest.lat = car.lat; navState.dest.lng = car.lng;
+        navState.dest.name = carDisplayName(car);
+        navDrawDest();
+        if(pos && Date.now() - navState.lastFetchAt > 20000){
+          navFetchRoute(pos, false);
+          return;
+        }
+        if(navState.mode === "direct") navUpdateProgress(true);
+      }
+    }
+  }
+  if(navState.mode === "direct" && pos && Date.now() - navState.lastFetchAt > 30000 &&
+     navigator.onLine !== false){
+    navFetchRoute(pos, false);
+  }
+}, 10000);
+window.addEventListener("online", function(){
+  if(navState && navState.mode === "direct" && !navState.fetching){
+    var pos = currentNavPos();
+    if(pos) navFetchRoute(pos, false);
+  }
 });
 
 /* ---------- Demo cars (local only, never published) ---------- */
