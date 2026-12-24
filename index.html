@@ -523,6 +523,13 @@ function carIconSvg(carNum, muted){
 function carDisplayName(car){
   return /car\s*\d/i.test(car.name) ? car.name : ("Car " + car.car + " · " + car.name);
 }
+/* Map marker: just the car icon and the name entered — nothing else.
+   No "Car 1 ·" prefix, no "(you)". Blank name falls back to "Car N"
+   so the marker is never unlabelled. */
+function carMarkerLabel(car){
+  var n = String(car.name || "").trim();
+  return n || ("Car " + car.car);
+}
 document.querySelectorAll("[data-chipcar]").forEach(function(el){
   el.innerHTML = carIconSvg(parseInt(el.getAttribute("data-chipcar"), 10), false);
 });
@@ -1114,6 +1121,10 @@ document.querySelectorAll(".chip").forEach(function(chip){
 });
 $("nameInput").addEventListener("input", function(){
   session.name = this.value.trim().slice(0,24); saveSession(); renderSession();
+  if(cars[myId]){
+    cars[myId].car = myCar; cars[myId].name = myName();
+    updateMarker(cars[myId]); renderCars();
+  }
 });
 $("nameInput").addEventListener("change", function(){ if(sharing && hasFreshPos) publishPos(true); });
 
@@ -1274,7 +1285,7 @@ function markerIcon(car, stale){
   return L.divIcon({ className:"carmarker"+(stale?" stale":""), iconSize:[0,0],
     html:'<div class="pinwrap"><div class="mpin">'+
          carIconSvg(car.car, stale)+'</div>'+
-         '<div class="mlabel">'+esc(carDisplayName(car))+(car.mine?" (you)":"")+'</div></div>' });
+         '<div class="mlabel">'+esc(carMarkerLabel(car))+'</div></div>' });
 }
 function updateMarker(car){
   if(!map) return;
