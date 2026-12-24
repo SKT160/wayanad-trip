@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Wayanad Family Tracker</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+  :root{
+    --bg:#eef3ec; --card:#ffffff; --ink:#17251c; --muted:#5c6d61; --line:#d9e2d8;
+    --green:#14532d; --green2:#1b7a43; --amber:#f2b33d; --danger:#c0392b;
+    --car1:#d93a2b; --car2:#2563eb; --car3:#0f9d58;
+    --shadow:0 6px 24px rgba(20,60,35,.12);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e1711; --card:#18241b; --ink:#eef5ee; --muted:#a7b8ab; --line:#2b3d2f;
+      --green:#7fd6a4; --green2:#2f9e5f; --shadow:0 6px 24px rgba(0,0,0,.4); }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .wrap{max-width:880px;margin:0 auto;padding:14px 14px 8px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:4px 2px 12px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(24px,6vw,36px);line-height:1.08;margin:0;font-weight:700}
+  .sub{color:var(--muted);font-size:14px;margin-top:5px;line-height:1.45}
+  .status{flex:0 0 auto;display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:8px 12px;font-size:13px;font-weight:650;box-shadow:var(--shadow);min-height:36px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#d97706;flex:0 0 auto}
+  .dot.ok{background:#16a34a}.dot.bad{background:#dc2626}
+  #map{height:min(54vh,520px);min-height:340px;border-radius:20px;border:1px solid var(--line);
+    box-shadow:var(--shadow);z-index:0;background:#dce8dc}
+  .maptools{display:flex;gap:10px;margin:12px 0 0;flex-wrap:wrap}
+  button{font:inherit;cursor:pointer}
+  .btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    padding:11px 16px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+  .btn:active{transform:scale(.98)}
+  .btn[aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+  @media (prefers-color-scheme: dark){.btn[aria-pressed="true"]{color:#0e1711}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 6px;font-size:19px}
+  .card p{margin:6px 0;color:var(--muted);line-height:1.55;font-size:15px}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .chip{min-height:58px;border-radius:16px;border:2px solid var(--line);background:transparent;color:var(--ink);
+    font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 6px}
+  .chip .pin{width:16px;height:16px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);flex:0 0 auto;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .chip[data-car="1"] .pin{background:var(--car1)} .chip[data-car="2"] .pin{background:var(--car2)} .chip[data-car="3"] .pin{background:var(--car3)}
+  .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--bg)}
+  label{font-weight:700;font-size:14px;display:block;margin-top:10px}
+  input[type="text"]{width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--bg);
+    color:var(--ink);font:inherit;font-size:17px;padding:12px 14px;margin-top:7px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .row .btn{flex:1 1 150px}
+  .btn.primary{background:var(--green2);border-color:var(--green2);color:#fff}
+  .btn.whatsapp{background:#128c4b;border-color:#128c4b;color:#fff}
+  .warn{background:#fff7e0;border:1px solid #f0d48a;color:#6b4e00;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-top:14px}
+  @media (prefers-color-scheme: dark){.warn{background:#2e270f;border-color:#6b5a1e;color:#f5d98b}}
+  .alert{display:none;background:#fdecea;border:1px solid #f3b3ab;color:#7a1f14;border-radius:14px;padding:13px 15px;
+    font-size:15px;line-height:1.55;margin-top:14px}
+  @media (prefers-color-scheme: dark){.alert{background:#331612;border-color:#7a3329;color:#ffb4a6}}
+  .alert.show{display:block}
+  .carcard{display:flex;gap:14px;padding:16px 2px;border-top:1px solid var(--line)}
+  .carcard:first-of-type{border-top:none}
+  .carcard.stale{opacity:.55}
+  .bigpin{width:42px;height:42px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.25);margin-top:3px}
+  .bigpin span{transform:rotate(45deg);color:#fff;font-weight:900;font-size:17px}
+  .carbody{flex:1;min-width:0}
+  .carname{font-size:18px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+  .carmeta{color:var(--muted);font-size:14px;line-height:1.6;margin-top:3px}
+  .carmeta b{color:var(--ink)}
+  .navbtn{margin-top:10px;min-height:44px}
+  .empty{color:var(--muted);line-height:1.6;padding:8px 0 4px;font-size:15px}
+  .stops{list-style:none;margin:10px 0 0;padding:0}
+  .stops li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .stops li:first-child{border-top:none}
+  .stopdot{width:12px;height:12px;border-radius:50%;background:var(--amber);border:2px solid var(--ink);flex:0 0 auto}
+  .stopdot.dest{background:var(--green2);width:15px;height:15px}
+  .stops .grow{flex:1;min-width:0}
+  .stops b{display:block;font-size:16px}
+  .stops small{color:var(--muted);font-size:13px}
+  .stops a{color:var(--green2);font-weight:750;text-decoration:none;padding:10px 4px;min-height:40px;display:inline-flex;align-items:center}
+  ol.steps{margin:10px 0 0;padding-left:22px;line-height:1.65;font-size:15px;color:var(--ink)}
+  ol.steps li{margin:7px 0}
+  .roomcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;color:var(--muted)}
+  /* Sticky share bar */
+  .sharebar{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);
+    border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.14);
+    padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .sharebar-inner{max-width:880px;margin:0 auto;display:flex;gap:10px;align-items:stretch}
+  #startBtn{flex:1;min-height:60px;border:none;border-radius:16px;background:var(--green2);color:#fff;
+    font-size:19px;font-weight:850;padding:14px 16px}
+  #startBtn.sharing{background:var(--danger)}
+  #shareState{display:flex;align-items:center;font-size:13px;color:var(--muted);max-width:150px;line-height:1.35}
+  @media (max-width:520px){#shareState{display:none}}
+  /* Leaflet markers */
+  .carmarker{background:transparent;border:none}
+  .carmarker .pinwrap{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
+  .carmarker .mpin{width:36px;height:36px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);
+    border:2.5px solid #fff;box-shadow:0 3px 9px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+  .carmarker .mpin span{transform:rotate(45deg);color:#fff;font-weight:900;font-size:15px}
+  .carmarker .mlabel{margin-top:3px;background:rgba(255,255,255,.94);color:#17251c;font-size:12px;font-weight:750;
+    padding:2px 8px;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.25);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .carmarker.stale .mpin{background:#8a948c !important}
+  .stopmarker{background:transparent;border:none}
+  .stopmarker .spin{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
+  .stopmarker .sdot{width:16px;height:16px;border-radius:50%;background:var(--amber);border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .stopmarker.dest .sdot{background:#1b7a43;width:20px;height:20px}
+  .stopmarker .slabel{margin-top:2px;background:rgba(23,37,28,.88);color:#fff;font-size:11px;font-weight:700;
+    padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .leaflet-container{font:inherit}
+  footer{color:var(--muted);font-size:13px;line-height:1.6;padding:18px 4px 6px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Wayanad Family Tracker</h1>
+      <div class="sub">Bengaluru → Wayanad · 3 cars, one map.<br>Only people with your invite link can see the cars.</div>
+    </div>
+    <div class="status" id="connStatus" role="status"><span class="dot" id="connDot"></span><span id="connText">Connecting…</span></div>
+  </header>
+
+  <div id="map" aria-label="Live map of all cars"></div>
+  <div class="maptools">
+    <button class="btn" id="fitBtn" type="button">Fit all cars</button>
+    <button class="btn" id="followBtn" type="button" aria-pressed="false">Follow me</button>
+    <button class="btn" id="demoBtn" type="button" aria-pressed="false">Try demo cars</button>
+  </div>
+
+  <div class="alert" id="alertBox" role="alert"></div>
+
+  <section class="card" aria-labelledby="setupH">
+    <h2 id="setupH">1 · Which car are you in?</h2>
+    <p>Pick your car and write a name, then press the big green button below. One phone per car is enough — the passenger should use the phone, not the driver.</p>
+    <div class="chips" role="group" aria-label="Choose your car">
+      <button class="chip" type="button" data-car="1" aria-pressed="true"><span class="pin"></span>Car 1</button>
+      <button class="chip" type="button" data-car="2" aria-pressed="false"><span class="pin"></span>Car 2</button>
+      <button class="chip" type="button" data-car="3" aria-pressed="false"><span class="pin"></span>Car 3</button>
+    </div>
+    <label for="nameInput">Your name (shown on the map)</label>
+    <input type="text" id="nameInput" maxlength="24" placeholder="e.g. Santosh" autocomplete="name" />
+  </section>
+
+  <section class="card" aria-labelledby="inviteH">
+    <h2 id="inviteH">2 · Invite the other cars</h2>
+    <p>Send this private link to the other two cars. Everyone must open the <b>same link</b> to see each other.</p>
+    <div class="row">
+      <button class="btn primary" id="copyBtn" type="button">Copy invite link</button>
+      <a class="btn whatsapp" id="waBtn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+    </div>
+    <div class="warn"><b>Keep this link private.</b> Anyone who has it can see the cars on the map. Send it only to family — do not post it publicly. Locations are encrypted, and nothing is saved after the trip.</div>
+    <p class="roomcode" id="roomLabel"></p>
+    <p>Send the invite from the hosted page link you will use on the trip, so the other cars open the same page with the same room code.</p>
+  </section>
+
+  <section class="card" aria-labelledby="carsH">
+    <h2 id="carsH">Cars on the map</h2>
+    <div id="carList"><div class="empty">No cars yet. Press <b>Start sharing my location</b> below, and ask the other cars to open your invite link and do the same.</div></div>
+  </section>
+
+  <section class="card" aria-labelledby="stopsH">
+    <h2 id="stopsH">Regroup points</h2>
+    <p>If a car falls behind, everyone waits at the next point. In forest areas the network may drop and locations will freeze — that is normal.</p>
+    <ul class="stops" id="stopList"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="howH">
+    <h2 id="howH">How to use — please read</h2>
+    <ol class="steps">
+      <li>Open the invite link, pick your car, write your name.</li>
+      <li>Press <b>Start sharing my location</b> and tap <b>Allow</b> when the phone asks for location. Choose <b>Precise</b> location if asked.</li>
+      <li><b>Keep this page open and the screen on</b> while travelling. If you close the page or lock the phone for long, your car will stop moving on everyone’s map.</li>
+      <li>Keep the phone <b>plugged into the car charger</b> — live location uses battery.</li>
+      <li>The <b>passenger</b> operates the phone. The driver should not touch it while driving.</li>
+      <li>In Bandipur / forest stretches, network may drop and cars will freeze on the map. Don’t worry — they will jump forward when network returns. Wait at the next regroup point if needed.</li>
+      <li>When you reach, press <b>Stop sharing</b>.</li>
+    </ol>
+    <p style="margin-top:14px">Tip for tonight: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location.</p>
+  </section>
+
+  <footer>Private family page · Locations are encrypted with your invite link and are not stored anywhere.</footer>
+</div>
+
+<div class="sharebar">
+  <div class="sharebar-inner">
+    <button id="startBtn" type="button">Start sharing my location</button>
+    <div id="shareState">Not sharing yet</div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var RESORT = { name:"Sagar View Resort", lat:11.684751, lng:75.959307 };
+var STOPS = [
+  { name:"Channapatna", sub:"Breakfast regroup", lat:12.6517, lng:77.2090, dest:false },
+  { name:"Gundlupet", sub:"Tea regroup", lat:11.8070, lng:76.6890, dest:false },
+  { name:"Sulthan Bathery", sub:"Lunch regroup", lat:11.6640, lng:76.2570, dest:false },
+  { name:"Sagar View Resort", sub:"Padinjarathara · stay", lat:RESORT.lat, lng:RESORT.lng, dest:true }
+];
+var CAR_COLORS = {1:"#d93a2b", 2:"#2563eb", 3:"#0f9d58"};
+var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function randCode(len){
+  var chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789", out="";
+  var buf=new Uint8Array(len); crypto.getRandomValues(buf);
+  for(var i=0;i<len;i++) out+=chars[buf[i]%chars.length];
+  return out;
+}
+function haversineKm(aLat,aLng,bLat,bLng){
+  var R=6371, dLat=(bLat-aLat)*Math.PI/180, dLng=(bLng-aLng)*Math.PI/180;
+  var s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(aLat*Math.PI/180)*Math.cos(bLat*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+function fmtDist(km){
+  if(km==null||!isFinite(km)) return "—";
+  if(km<1) return Math.round(km*1000)+" m";
+  return (km<10?km.toFixed(1):Math.round(km))+" km";
+}
+function fmtAgo(ts){
+  var s=Math.max(0,Math.round((Date.now()-ts)/1000));
+  if(s<5) return "just now";
+  if(s<60) return s+" sec ago";
+  var m=Math.round(s/60);
+  if(m<60) return m+" min ago";
+  return Math.round(m/60)+" hr ago";
+}
+function b64encode(bytes){
+  var bin=""; for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64decode(str){
+  var bin=atob(str), bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+function showAlert(html){ var b=$("alertBox"); b.innerHTML=html; b.classList.add("show"); }
+function hideAlert(){ $("alertBox").classList.remove("show"); }
+
+/* ---------- Room ---------- */
+var room = null;
+(function(){
+  var m = /[#&]r=([A-Za-z0-9_-]{6,64})/.exec(location.hash||"");
+  if(m){ room = m[1]; }
+  else{
+    room = randCode(18);
+    try{ history.replaceState(null,"","#r="+room); }catch(e){ location.hash="r="+room; }
+  }
+})();
+var inviteLink = location.href.split("#")[0] + "#r=" + room;
+$("roomLabel").textContent = "Private room code: " + room;
+$("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(
+  "Wayanad trip — live car tracker 🚗\nOpen this private link, pick your car (1/2/3), write your name and press Start sharing:\n" + inviteLink +
+  "\nKeep the page open and phone on charger. Please don't forward this link outside family.");
+$("copyBtn").addEventListener("click", function(){
+  var btn=this;
+  function done(){ btn.textContent="Link copied ✓"; setTimeout(function(){btn.textContent="Copy invite link";},2200); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(inviteLink).then(done, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=inviteLink; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ showAlert("Copy did not work. Long-press this link to copy it:<br><b>"+esc(inviteLink)+"</b>"); }
+    document.body.removeChild(ta);
+  }
+});
+
+/* ---------- Map ---------- */
+var map=null;
+if(window.L){
+  map = L.map("map", { zoomControl:true }).setView([12.05,76.65], 8);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  STOPS.forEach(function(s){
+    var icon=L.divIcon({className:"stopmarker"+(s.dest?" dest":""), iconSize:[0,0],
+      html:'<div class="spin"><div class="sdot"></div><div class="slabel">'+esc(s.name)+'</div></div>'});
+    L.marker([s.lat,s.lng],{icon:icon, interactive:false}).addTo(map);
+  });
+} else {
+  $("map").innerHTML='<div style="padding:28px;line-height:1.6">Map could not load. Check your internet connection and refresh the page.</div>';
+}
+
+/* Regroup list */
+$("stopList").innerHTML = STOPS.map(function(s){
+  return '<li><span class="stopdot'+(s.dest?" dest":"")+'"></span><span class="grow"><b>'+esc(s.name)+'</b><small>'+esc(s.sub)+'</small></span>'+
+    '<a href="https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng+'" target="_blank" rel="noopener">Navigate →</a></li>';
+}).join("");
+
+/* ---------- State ---------- */
+var myId = "p-"+randCode(10);
+var myCar = 1;
+var sharing = false, watchId = null, heartbeat = null, wakeLock = null;
+var myPos = null, lastPublishAt = 0, batteryLevel = null, followMe = false;
+var cars = {};           // id -> car record
+var seen = {};           // dedupe sender+ts
+var clients = [], connectedCount = 0;
+var topic = null, cryptoKey = null;
+
+document.querySelectorAll(".chip").forEach(function(chip){
+  chip.addEventListener("click", function(){
+    myCar = parseInt(chip.getAttribute("data-car"),10);
+    document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c===chip ? "true":"false"); });
+    if(sharing && myPos) publishPos(true);
+    renderCars();
+  });
+});
+$("nameInput").addEventListener("change", function(){ if(sharing && myPos) publishPos(true); });
+
+if(navigator.getBattery){
+  navigator.getBattery().then(function(b){
+    function upd(){ batteryLevel = Math.round(b.level*100); }
+    upd(); b.addEventListener("levelchange", upd);
+  }).catch(function(){});
+}
+
+/* ---------- Crypto + MQTT ---------- */
+function sha256Hex(text){
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+  });
+}
+function setupCrypto(){
+  if(!(window.crypto && crypto.subtle)){
+    showAlert("<b>This page needs a secure (https) link</b> to encrypt locations. Please open it from the GitHub Pages https link, not as a downloaded file.");
+    return Promise.reject(new Error("no webcrypto"));
+  }
+  return Promise.all([sha256Hex("wayanad-tracker-topic:"+room), sha256Hex("wayanad-tracker-key:"+room)])
+  .then(function(hashes){
+    topic = "wayanad-family-tracker/v1/" + hashes[0].slice(0,40);
+    var keyBytes = new Uint8Array(hashes[1].match(/../g).map(function(h){return parseInt(h,16);}));
+    return crypto.subtle.importKey("raw", keyBytes, {name:"AES-GCM"}, false, ["encrypt","decrypt"]);
+  }).then(function(key){ cryptoKey = key; });
+}
+function encryptPayload(obj){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var plain = new TextEncoder().encode(JSON.stringify(obj));
+  return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, cryptoKey, plain).then(function(ct){
+    var ctBytes = new Uint8Array(ct), combined = new Uint8Array(iv.length+ctBytes.length);
+    combined.set(iv,0); combined.set(ctBytes, iv.length);
+    return JSON.stringify({v:1, d:b64encode(combined)});
+  });
+}
+function decryptPayload(text){
+  var env = JSON.parse(text);
+  if(!env || env.v!==1 || !env.d) throw new Error("bad envelope");
+  var combined = b64decode(env.d);
+  var iv = combined.slice(0,12), ct = combined.slice(12);
+  return crypto.subtle.decrypt({name:"AES-GCM", iv:iv}, cryptoKey, ct).then(function(pt){
+    return JSON.parse(new TextDecoder().decode(pt));
+  });
+}
+function updateConn(){
+  var dot=$("connDot"), txt=$("connText");
+  if(connectedCount>=2){ dot.className="dot ok"; txt.textContent="Connected"; }
+  else if(connectedCount===1){ dot.className="dot ok"; txt.textContent="Connected"; }
+  else { dot.className="dot bad"; txt.textContent="No connection"; }
+}
+function connectMqtt(){
+  if(!window.mqtt){
+    $("connText").textContent="Offline";
+    showAlert(map
+      ? "Live connection could not load. Check internet and refresh. The map and regroup points below still work."
+      : "Live tracking and the map could not load. Check internet and refresh. The written regroup points below are still visible.");
+    return;
+  }
+  BROKERS.forEach(function(url){
+    var client;
+    try{
+      client = mqtt.connect(url, {
+        clientId: "wayanad-"+randCode(12), clean:true,
+        reconnectPeriod:3000, connectTimeout:10000, keepalive:30
+      });
+    }catch(e){ return; }
+    clients.push(client);
+    client.on("connect", function(){
+      connectedCount++; updateConn();
+      client.subscribe(topic, {qos:0});
+      if(sharing && myPos) publishPos(true);
+    });
+    client.on("close", function(){ connectedCount=Math.max(0,connectedCount-1); updateConn(); });
+    client.on("error", function(){ /* reconnect handles it */ });
+    client.on("message", function(t, payload){
+      if(t!==topic) return;
+      decryptPayload(payload.toString()).then(function(msg){ handleMessage(msg); }).catch(function(){ /* not for our room / unreadable */ });
+    });
+  });
+}
+function publish(obj){
+  if(!cryptoKey || !topic) return;
+  encryptPayload(obj).then(function(text){
+    clients.forEach(function(c){ if(c.connected) c.publish(topic, text, {qos:0, retain:false}); });
+  }).catch(function(){});
+}
+function myName(){
+  var n = $("nameInput").value.trim();
+  return n || ("Car "+myCar);
+}
+function publishPos(force){
+  if(!myPos) return;
+  var now = Date.now();
+  if(!force && now-lastPublishAt < 5000) return;
+  lastPublishAt = now;
+  publish({
+    type:"pos", id:myId, car:myCar, name:myName(),
+    lat:myPos.lat, lng:myPos.lng, acc:myPos.acc,
+    speedKmh:myPos.speedKmh, battery:batteryLevel, ts:now
+  });
+}
+function handleMessage(msg){
+  if(!msg || !msg.id || msg.id===myId) return;
+  var key = msg.id+"|"+msg.ts;
+  if(seen[key]) return;
+  seen[key]=1;
+  var keys=Object.keys(seen);
+  if(keys.length>600){ keys.slice(0,300).forEach(function(k){ delete seen[k]; }); }
+  if(msg.type==="stop"){
+    if(cars[msg.id]){ cars[msg.id].stopped=true; cars[msg.id].ts=msg.ts||Date.now(); updateMarker(cars[msg.id]); renderCars(); }
+    return;
+  }
+  if(msg.type!=="pos" || typeof msg.lat!=="number" || typeof msg.lng!=="number") return;
+  var car = cars[msg.id] || { id:msg.id };
+  car.car = [1,2,3].indexOf(msg.car)>=0 ? msg.car : 1;
+  car.name = String(msg.name||("Car "+car.car)).slice(0,24);
+  car.lat=msg.lat; car.lng=msg.lng; car.acc=msg.acc;
+  car.speedKmh = (typeof msg.speedKmh==="number") ? msg.speedKmh : null;
+  car.battery = (typeof msg.battery==="number") ? msg.battery : null;
+  car.ts = msg.ts || Date.now();
+  car.stopped=false; car.demo=false; car.mine=false;
+  cars[msg.id]=car;
+  updateMarker(car); renderCars();
+}
+
+/* ---------- Markers + cards ---------- */
+function markerIcon(car, stale){
+  return L.divIcon({ className:"carmarker"+(stale?" stale":""), iconSize:[0,0],
+    html:'<div class="pinwrap"><div class="mpin" style="background:'+CAR_COLORS[car.car]+'"><span>'+car.car+'</span></div>'+
+         '<div class="mlabel">'+esc(car.name)+(car.mine?" (you)":"")+'</div></div>' });
+}
+function updateMarker(car){
+  if(!map) return;
+  var stale = car.stopped || (Date.now()-car.ts > 90000);
+  if(!car.marker){
+    car.marker = L.marker([car.lat,car.lng], {icon:markerIcon(car,stale), zIndexOffset:1000}).addTo(map);
+  } else {
+    car.marker.setLatLng([car.lat,car.lng]);
+    car.marker.setIcon(markerIcon(car,stale));
+  }
+}
+function allCars(){
+  return Object.keys(cars).map(function(k){return cars[k];})
+    .sort(function(a,b){ return (a.car-b.car) || a.name.localeCompare(b.name); });
+}
+function renderCars(){
+  var list = allCars();
+  if(!list.length){
+    $("carList").innerHTML='<div class="empty">No cars yet. Press <b>Start sharing my location</b> below, and ask the other cars to open your invite link and do the same.</div>';
+    return;
+  }
+  $("carList").innerHTML = list.map(function(car){
+    var stale = !car.stopped && (Date.now()-car.ts > 90000);
+    var fromMe = (myPos && !car.mine) ? haversineKm(myPos.lat,myPos.lng,car.lat,car.lng) : null;
+    var toResort = haversineKm(car.lat,car.lng,RESORT.lat,RESORT.lng);
+    var bits=[];
+    if(car.mine) bits.push("<b>You</b>");
+    else if(fromMe!=null) bits.push("<b>"+fmtDist(fromMe)+"</b> from you");
+    bits.push("<b>"+fmtDist(toResort)+"</b> to Sagar View Resort");
+    if(car.speedKmh!=null) bits.push("<b>"+Math.round(car.speedKmh)+" km/h</b>");
+    if(car.battery!=null) bits.push("Battery <b>"+car.battery+"%</b>");
+    var status = car.stopped ? "Stopped sharing"
+      : stale ? "Updated "+fmtAgo(car.ts)+" · may be paused / no network"
+      : "Updated "+fmtAgo(car.ts);
+    return '<div class="carcard'+((stale||car.stopped)?" stale":"")+'" data-carid="'+esc(car.id)+'">'+
+      '<div class="bigpin" style="background:'+((stale||car.stopped)?"#8a948c":CAR_COLORS[car.car])+'"><span>'+car.car+'</span></div>'+
+      '<div class="carbody"><div class="carname">'+esc(car.name)+(car.demo?' <small style="color:var(--muted);font-weight:600">(demo)</small>':"")+'</div>'+
+      '<div class="carmeta">'+bits.join(" · ")+'<br><span class="ago">'+status+'</span></div>'+
+      (car.mine ? "" : '<a class="btn navbtn" href="https://www.google.com/maps/dir/?api=1&destination='+car.lat+','+car.lng+'" target="_blank" rel="noopener">Navigate to this car →</a>')+
+      '</div></div>';
+  }).join("");
+}
+/* Refresh "x sec ago" + stale state every 5s without rebuilding links too often */
+setInterval(function(){
+  var changed=false;
+  allCars().forEach(function(car){
+    var stale = car.stopped || (Date.now()-car.ts > 90000);
+    if(car._wasStale !== stale){ car._wasStale=stale; updateMarker(car); changed=true; }
+  });
+  if(changed || Object.keys(cars).length) renderCars();
+}, 5000);
+
+$("fitBtn").addEventListener("click", function(){
+  if(!map) return;
+  var pts = allCars().map(function(c){return [c.lat,c.lng];});
+  pts.push([RESORT.lat,RESORT.lng]);
+  if(pts.length===1){ map.setView(pts[0],11); return; }
+  map.fitBounds(L.latLngBounds(pts).pad(0.18));
+});
+$("followBtn").addEventListener("click", function(){
+  followMe=!followMe;
+  this.setAttribute("aria-pressed", followMe?"true":"false");
+  if(followMe && myPos && map) map.panTo([myPos.lat,myPos.lng]);
+});
+
+/* ---------- Sharing ---------- */
+function setShareUI(){
+  var btn=$("startBtn");
+  btn.textContent = sharing ? "Stop sharing" : "Start sharing my location";
+  btn.classList.toggle("sharing", sharing);
+  $("shareState").textContent = sharing
+    ? "Sharing as "+myName()+" · keep screen on"
+    : "Not sharing yet";
+}
+function requestWakeLock(){
+  if(!("wakeLock" in navigator)) return;
+  navigator.wakeLock.request("screen").then(function(lock){
+    wakeLock=lock;
+    lock.addEventListener("release", function(){ wakeLock=null; });
+  }).catch(function(){});
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState==="visible" && sharing){
+    requestWakeLock();
+    if(myPos) publishPos(true);
+  }
+});
+function onPosition(pos){
+  hideAlert();
+  var c=pos.coords;
+  myPos={ lat:c.latitude, lng:c.longitude, acc:Math.round(c.accuracy||0),
+          speedKmh:(c.speed!=null && c.speed>=0) ? c.speed*3.6 : null };
+  var me = cars[myId] || { id:myId };
+  me.car=myCar; me.name=myName(); me.lat=myPos.lat; me.lng=myPos.lng;
+  me.speedKmh=myPos.speedKmh; me.battery=batteryLevel; me.ts=Date.now();
+  me.stopped=false; me.mine=true; me.demo=false;
+  cars[myId]=me;
+  updateMarker(me); renderCars(); setShareUI();
+  if(followMe && map) map.panTo([myPos.lat,myPos.lng]);
+  publishPos(false);
+}
+function onPositionError(err){
+  if(err && err.code===1){
+    showAlert("<b>Location permission is off.</b> This page cannot share your car without it.<br><br>"+
+      "<b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari Websites → While Using the App, and turn on Precise Location. Then refresh this page.<br>"+
+      "<b>Android:</b> tap the lock / tune icon in the browser address bar → Permissions → Location → Allow. Then refresh this page.");
+    stopSharing(false);
+  } else if(err && err.code===2){
+    showAlert("<b>GPS signal not found yet.</b> Move near a window or outside, keep the page open, and wait a minute. Sharing will start automatically when GPS is found.");
+  } else {
+    showAlert("<b>Location is taking long.</b> Keep this page open with the screen on. If it does not start in a minute, check that Location / GPS is ON in phone settings.");
+  }
+}
+function startSharing(){
+  if(!navigator.geolocation){
+    showAlert("<b>This browser does not support location.</b> Please open the link in Safari (iPhone) or Chrome (Android).");
+    return;
+  }
+  if(!window.isSecureContext){
+    showAlert("<b>Location needs a secure https link.</b> Please open the GitHub Pages https link, not a downloaded file.");
+    return;
+  }
+  sharing=true; setShareUI(); requestWakeLock();
+  watchId = navigator.geolocation.watchPosition(onPosition, onPositionError,
+    { enableHighAccuracy:true, maximumAge:5000, timeout:30000 });
+  heartbeat = setInterval(function(){ if(sharing && myPos) publishPos(true); }, 12000);
+}
+function stopSharing(announce){
+  if(announce!==false && sharing){
+    publish({ type:"stop", id:myId, car:myCar, name:myName(), ts:Date.now() });
+  }
+  sharing=false;
+  if(watchId!=null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
+  if(heartbeat){ clearInterval(heartbeat); heartbeat=null; }
+  if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock=null; }
+  if(cars[myId]){ cars[myId].stopped=true; updateMarker(cars[myId]); renderCars(); }
+  setShareUI();
+}
+$("startBtn").addEventListener("click", function(){
+  if(sharing) stopSharing(true); else startSharing();
+});
+window.addEventListener("pagehide", function(){
+  if(sharing) publish({ type:"stop", id:myId, car:myCar, name:myName(), ts:Date.now() });
+});
+
+/* ---------- Demo cars (local only, never published) ---------- */
+var demoTimer=null;
+var DEMO_ROUTE=[[12.9716,77.5946],[12.80,77.45],[12.6517,77.2090],[12.52,76.90],[12.30,76.65],[12.10,76.60],[11.95,76.65],[11.807,76.689],[11.75,76.45],[11.664,76.257],[11.68,76.05],[11.684751,75.959307]];
+function demoPoint(t){ /* t 0..1 along route */
+  var seg = Math.min(DEMO_ROUTE.length-2, Math.floor(t*(DEMO_ROUTE.length-1)));
+  var f = t*(DEMO_ROUTE.length-1)-seg;
+  var a=DEMO_ROUTE[seg], b=DEMO_ROUTE[seg+1];
+  return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f];
+}
+$("demoBtn").addEventListener("click", function(){
+  var btn=this;
+  if(demoTimer){
+    clearInterval(demoTimer); demoTimer=null;
+    ["demo-2","demo-3"].forEach(function(id){
+      if(cars[id] && cars[id].marker && map) map.removeLayer(cars[id].marker);
+      delete cars[id];
+    });
+    btn.setAttribute("aria-pressed","false"); btn.textContent="Try demo cars";
+    renderCars(); return;
+  }
+  btn.setAttribute("aria-pressed","true"); btn.textContent="Stop demo cars";
+  var t2=0.18, t3=0.10;
+  function tick(){
+    t2=Math.min(0.98,t2+0.004); t3=Math.min(0.98,t3+0.0032);
+    [[ "demo-2",2,"Demo Car 2",t2,86,54 ],[ "demo-3",3,"Demo Car 3",t3,72,38 ]].forEach(function(d){
+      var p=demoPoint(d[3]);
+      var car=cars[d[0]]||{id:d[0]};
+      car.car=d[1]; car.name=d[2]; car.lat=p[0]; car.lng=p[1];
+      car.speedKmh=d[4]+Math.round(Math.random()*8-4); car.battery=d[5];
+      car.ts=Date.now(); car.stopped=false; car.demo=true; car.mine=false;
+      cars[d[0]]=car; updateMarker(car);
+    });
+    renderCars();
+  }
+  tick();
+  demoTimer=setInterval(tick,3000);
+  if(map) map.fitBounds(L.latLngBounds(DEMO_ROUTE).pad(0.08));
+});
+
+/* ---------- Boot ---------- */
+setShareUI(); renderCars(); updateConn();
+setupCrypto().then(connectMqtt).catch(function(){ $("connText").textContent="Offline"; });
+})();
+</script>
+</body>
+</html>
