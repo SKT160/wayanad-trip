@@ -322,7 +322,7 @@
 <body>
 <div class="speedwarning" id="speedWarning" role="alert" aria-hidden="true">
   <div class="sw-main" id="speedWarningMain">⚠ Slow down</div>
-  <div class="sw-sub">Above 100 km/h — ease off the accelerator</div>
+  <div class="sw-sub" id="speedWarningSub">Above 100 km/h — ease off the accelerator</div>
 </div>
 <div class="wrap">
   <header>
@@ -386,6 +386,7 @@
     <button class="btn small" id="fitBtn" type="button">Fit all cars</button>
     <button class="btn small" id="followBtn" type="button" aria-pressed="false">Follow me</button>
     <button class="btn small" id="demoBtn" type="button" aria-pressed="false">Try demo cars</button>
+    <button class="btn small danger" id="speedDemoBtn" type="button">Preview Slow down warning</button>
   </div>
 
   <div class="notice" id="noticeBox" role="alert"></div>
@@ -448,7 +449,7 @@
       <li>Your speed shows under <b>your own car only</b> on the map — other cars see just your car icon and name, never your speed. If <b>your</b> car crosses <b>100 km/h</b>, a red <b>“Slow down”</b> warning appears on your phone (with vibration) until you drop below 95 km/h.</li>
       <li>Trip over? Tap <b>Stop sharing</b>, then <b>Log out / reset</b>.</li>
     </ol>
-    <p style="margin-top:14px">Tip for tonight: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location.</p>
+    <p style="margin-top:14px">Tip: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location. After about 3 seconds your demo car shows the red <b>“Slow down”</b> warning at 104 km/h, then eases to 92 km/h and the warning clears. Or tap <b>Preview Slow down warning</b> anytime to see it instantly.</p>
   </section>
 
   <footer>Private family page · Locations are encrypted with your invite link and are not stored on any server. Your 5-day login and last known position are saved only on this phone.</footer>
@@ -1164,7 +1165,11 @@ var hasFreshPos = false, lastGpsAt = 0, lastWatchStartedAt = 0, lastSessionPosSa
 var sharing = false, watchId = null, heartbeat = null, wakeLock = null;
 var myPos = null, lastPublishAt = 0, batteryLevel = null, followMe = false;
 var mySpeedFix = null, mySmoothedSpeedKmh = null;
-var speedWarnActive = false, lastSpeedAlertAt = 0, notificationAsked = false;
+var speedWarnActive = false, speedWarnKmh = null, lastSpeedAlertAt = 0, notificationAsked = false;
+/* Demo overspeed preview state — kept completely separate from the real
+   warning above, so a demo can never set, clear or mask a real alert. */
+var demoSpeedWarnActive = false, demoSpeedPreviewRunning = false;
+var demoSpeedTimers = [], demoSpeedCycleTimer = null;
 var cars = {};           // id -> car record
 var seen = {};           // dedupe sender+ts
 var clients = [], connectedCount = 0;
@@ -1520,23 +1525,46 @@ function fireSpeedAlert(kmh){
     }).catch(direct);
   } else direct();
 }
+/* One banner element, two independent states: the real warning always
+   wins; the labelled demo preview only shows while no real warning is
+   active. Clearing one never clears the other. */
+function renderSpeedWarningBanner(){
+  var el = $("speedWarning");
+  if(speedWarnActive){
+    $("speedWarningMain").textContent = "⚠ Slow down — " + speedWarnKmh + " km/h";
+    $("speedWarningSub").textContent = "Above 100 km/h — ease off the accelerator";
+    el.classList.add("show");
+    el.setAttribute("aria-hidden", "false");
+  } else if(demoSpeedWarnActive){
+    $("speedWarningMain").textContent = "⚠ Slow down — 104 km/h";
+    $("speedWarningSub").textContent = "Demo preview · Above 100 km/h — ease off the accelerator";
+    el.classList.add("show");
+    el.setAttribute("aria-hidden", "false");
+  } else {
+    el.classList.remove("show");
+    el.setAttribute("aria-hidden", "true");
+    $("speedWarningMain").textContent = "⚠ Slow down";
+    $("speedWarningSub").textContent = "Above 100 km/h — ease off the accelerator";
+  }
+}
 function clearSpeedWarning(){
   speedWarnActive = false;
+  speedWarnKmh = null;
   lastSpeedAlertAt = 0;
-  var el = $("speedWarning");
-  el.classList.remove("show");
-  el.setAttribute("aria-hidden", "true");
+  renderSpeedWarningBanner();
 }
 function updateSpeedWarning(speedKmh){
   if(!sharing || typeof speedKmh !== "number" || !isFinite(speedKmh)) return;
   var kmh = Math.round(speedKmh);
   if(kmh > SPEED_LIMIT_KMH){
-    var el = $("speedWarning");
-    $("speedWarningMain").textContent = "⚠ Slow down — " + kmh + " km/h";
-    el.classList.add("show");
-    el.setAttribute("aria-hidden", "false");
-    if(!speedWarnActive){
-      speedWarnActive = true;
+    /* A real overspeed cancels any demo preview so the real warning is
+       never masked, and the demo does not repeat afterwards. */
+    if(demoSpeedPreviewRunning || demoSpeedWarnActive) cancelDemoSpeedWarning();
+    var wasActive = speedWarnActive;
+    speedWarnActive = true;
+    speedWarnKmh = kmh;
+    renderSpeedWarningBanner();
+    if(!wasActive){
       fireSpeedAlert(kmh);
     } else if(Date.now() - lastSpeedAlertAt >= 30000){
       fireSpeedAlert(kmh);
@@ -1545,8 +1573,100 @@ function updateSpeedWarning(speedKmh){
     if(speedWarnActive) clearSpeedWarning();
   } else if(speedWarnActive){
     /* 95–100 km/h: keep the banner up (hysteresis), just refresh speed. */
-    $("speedWarningMain").textContent = "⚠ Slow down — " + kmh + " km/h";
+    speedWarnKmh = kmh;
+    renderSpeedWarningBanner();
   }
+}
+
+/* ---------- Demo "Slow down" preview (local only) ----------
+   Shows exactly what crossing 100 km/h looks like on your own phone:
+   red "⚠ Slow down — 104 km/h" banner (labelled Demo), vibration, and
+   your demo car's speed label turning red — then the demo speed eases
+   to 92 km/h and the banner clears. It never touches real sharing,
+   the real overspeed state, or other phones, and fires no system
+   notification. While demo cars are on it repeats every 20 seconds. */
+function demoCarsOn(){
+  return typeof demoTimer !== "undefined" && !!demoTimer;
+}
+function removeDemoSpeedCar(){
+  var car = cars["demo-speed"];
+  if(car && car.marker && map) map.removeLayer(car.marker);
+  delete cars["demo-speed"];
+}
+function ensureDemoSpeedCar(kmh, panIfNeeded){
+  var car = cars["demo-speed"] || { id:"demo-speed" };
+  if(typeof car.lat !== "number" || typeof car.lng !== "number"){
+    var p;
+    if(demoCarsOn() && typeof demoPoint === "function") p = demoPoint(0.26);
+    else if(myPos) p = [myPos.lat + 0.035, myPos.lng + 0.035];
+    else p = [12.30, 76.65];
+    car.lat = p[0]; car.lng = p[1];
+  }
+  car.car = myCar; car.name = myName();
+  car.speedKmh = kmh; car.battery = null; car.ts = Date.now();
+  car.stopped = false; car.demo = true; car.mine = false; car.lastKnown = false;
+  cars["demo-speed"] = car;
+  updateMarker(car); renderCars();
+  /* Instant preview without demo cars: bring the demo car into view so
+     its red speed label can be seen. Never pan while really sharing. */
+  if(panIfNeeded && map && !sharing && !demoCarsOn()) map.panTo([car.lat, car.lng]);
+  return car;
+}
+function clearDemoSpeedTimers(){
+  demoSpeedTimers.forEach(function(t){ clearTimeout(t); });
+  demoSpeedTimers = [];
+}
+function scheduleDemoSpeedCycle(delayMs){
+  if(demoSpeedCycleTimer){ clearTimeout(demoSpeedCycleTimer); demoSpeedCycleTimer = null; }
+  if(!demoCarsOn()) return;
+  demoSpeedCycleTimer = setTimeout(function(){
+    demoSpeedCycleTimer = null;
+    if(demoCarsOn()) startDemoSpeedWarning(false);
+  }, delayMs);
+}
+function cancelDemoSpeedWarning(){
+  clearDemoSpeedTimers();
+  if(demoSpeedCycleTimer){ clearTimeout(demoSpeedCycleTimer); demoSpeedCycleTimer = null; }
+  demoSpeedWarnActive = false;
+  demoSpeedPreviewRunning = false;
+  if(demoCarsOn()){
+    if(cars["demo-speed"]) ensureDemoSpeedCar(92, false);
+  } else {
+    removeDemoSpeedCar();
+  }
+  renderSpeedWarningBanner();
+  renderCars();
+}
+function startDemoSpeedWarning(manual){
+  if(speedWarnActive) return; /* real warning already showing — demo stays out of the way */
+  clearDemoSpeedTimers();
+  demoSpeedPreviewRunning = true;
+  demoSpeedWarnActive = true;
+  ensureDemoSpeedCar(104, !!manual);
+  renderSpeedWarningBanner();
+  if(navigator.vibrate){
+    try{ navigator.vibrate([220, 110, 220, 110, 320]); }catch(e){}
+  }
+  demoSpeedTimers.push(setTimeout(function(){
+    /* Ease off: 92 km/h is below the 95 km/h clear point, so the
+       banner clears and the speed label goes back to normal. */
+    demoSpeedWarnActive = false;
+    ensureDemoSpeedCar(92, false);
+    renderSpeedWarningBanner();
+  }, 4000));
+  demoSpeedTimers.push(setTimeout(function(){
+    demoSpeedPreviewRunning = false;
+    demoSpeedTimers = [];
+    if(demoCarsOn()){
+      /* Demo car stays on the map cruising; next preview in the cycle. */
+      if(!demoSpeedCycleTimer) scheduleDemoSpeedCycle(13000);
+    } else {
+      removeDemoSpeedCar();
+      renderCars();
+    }
+  }, 7000));
+  /* Repeat every 20 s while demo cars stay on (start-to-start). */
+  scheduleDemoSpeedCycle(20000);
 }
 function requestWakeLock(){
   /* Screen Wake Lock: Android Chrome + iOS 16.4+ Safari. Older iOS has no
@@ -2278,12 +2398,16 @@ function demoPoint(t){ /* t 0..1 along route */
   var a=DEMO_ROUTE[seg], b=DEMO_ROUTE[seg+1];
   return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f];
 }
+$("speedDemoBtn").addEventListener("click", function(){
+  startDemoSpeedWarning(true);
+});
 $("demoBtn").addEventListener("click", function(){
   var btn=this;
   if(demoTimer){
     clearInterval(demoTimer); demoTimer=null;
     demoCheckins = {};
-    ["demo-2","demo-3"].forEach(function(id){
+    cancelDemoSpeedWarning(); /* clears demo banner/timers + demo-speed car */
+    ["demo-1","demo-2","demo-3"].forEach(function(id){
       if(cars[id] && cars[id].marker && map) map.removeLayer(cars[id].marker);
       delete cars[id];
     });
@@ -2291,22 +2415,35 @@ $("demoBtn").addEventListener("click", function(){
     renderCars(); refreshCheckinUI(); return;
   }
   btn.setAttribute("aria-pressed","true"); btn.textContent="Stop demo cars";
-  var t2=0.18, t3=0.10, demoTick=0;
-  /* Demo speeds are local preview only. Demo Car 2 occasionally crosses
-     100 km/h so the red speed label can be seen — no banner/vibration,
-     those are only for your real car. */
-  var DEMO_SPEED_2=[88,92,97,103,106,102,96,90,85,82,86,90,94,89,84,87];
+  /* Your demo car (your selected car + name) leads, the other two cars
+     follow. Demo speeds are local preview only and stay under
+     100 km/h while cruising — crossing 100 is shown by the labelled
+     demo "Slow down" preview on your demo car, first after ~3 s and
+     then every 20 s while demo cars stay on. */
+  var others=[1,2,3].filter(function(n){ return n!==myCar; });
+  var tMine=0.26, tA=0.18, tB=0.10, demoTick=0;
+  var DEMO_SPEED_MINE=[86,89,92,90,87,91,88,93];
+  var DEMO_SPEED_A=[88,92,94,90,85,82,86,90,89,84,87,91];
   function tick(){
-    t2=Math.min(0.98,t2+0.004); t3=Math.min(0.98,t3+0.0032);
-    var speed2=DEMO_SPEED_2[demoTick % DEMO_SPEED_2.length];
-    var speed3=72+Math.round(Math.random()*8-4);
+    tMine=Math.min(0.98,tMine+0.0045);
+    tA=Math.min(0.98,tA+0.004); tB=Math.min(0.98,tB+0.0032);
+    /* While the warning preview is running it owns your demo speed
+       (104, then 92); the tick only moves the car along the route. */
+    var speedMine=(demoSpeedPreviewRunning && cars["demo-speed"] &&
+        typeof cars["demo-speed"].speedKmh==="number")
+      ? cars["demo-speed"].speedKmh
+      : DEMO_SPEED_MINE[demoTick % DEMO_SPEED_MINE.length];
+    var speedA=DEMO_SPEED_A[demoTick % DEMO_SPEED_A.length];
+    var speedB=72+Math.round(Math.random()*8-4);
     demoTick++;
-    [[ "demo-2",2,"Demo Car 2",t2,speed2,54 ],[ "demo-3",3,"Demo Car 3",t3,speed3,38 ]].forEach(function(d){
+    [[ "demo-speed",myCar,myName(),tMine,speedMine,null ],
+     [ "demo-"+others[0],others[0],"Demo Car "+others[0],tA,speedA,54 ],
+     [ "demo-"+others[1],others[1],"Demo Car "+others[1],tB,speedB,38 ]].forEach(function(d){
       var p=demoPoint(d[3]);
       var car=cars[d[0]]||{id:d[0]};
       car.car=d[1]; car.name=d[2]; car.lat=p[0]; car.lng=p[1];
       car.speedKmh=d[4]; car.battery=d[5];
-      car.ts=Date.now(); car.stopped=false; car.demo=true; car.mine=false;
+      car.ts=Date.now(); car.stopped=false; car.demo=true; car.mine=false; car.lastKnown=false;
       cars[d[0]]=car; updateMarker(car);
     });
     renderCars();
@@ -2314,6 +2451,9 @@ $("demoBtn").addEventListener("click", function(){
   tick();
   demoTimer=setInterval(tick,3000);
   if(map) map.fitBounds(L.latLngBounds(DEMO_ROUTE).pad(0.08));
+  /* First demo warning after ~3 s (unless a manual preview is already
+     running — its finish then schedules the next cycle). */
+  if(!demoSpeedPreviewRunning) scheduleDemoSpeedCycle(3000);
 });
 
 /* ---------- App shell: install sheet + service worker ---------- */
