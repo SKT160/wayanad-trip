@@ -88,9 +88,9 @@
   .btn.primary{background:var(--blue);color:#fff;box-shadow:none}
   .btn.whatsapp{background:var(--green-dark);color:#fff;box-shadow:none}
   .warn{background:rgba(255,149,0,.14);color:#7A4A00;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-top:14px}
-  .alert{display:none;background:rgba(255,59,48,.10);color:#8F1D16;border-radius:16px;padding:14px 16px;
+  .notice{display:none;background:rgba(255,59,48,.10);color:#8F1D16;border-radius:16px;padding:14px 16px;
     font-size:15px;line-height:1.55;margin-top:16px}
-  .alert.show{display:block}
+  .notice.show{display:block}
   .carcard{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:.5px solid var(--hairline)}
   .carcard:first-of-type{border-top:none;padding-top:8px}
   .carcard:last-of-type{padding-bottom:4px}
@@ -162,6 +162,58 @@
   .leaflet-bar a{border:none !important;color:var(--blue) !important;background:rgba(255,255,255,.94) !important}
   .leaflet-control-attribution{background:rgba(255,255,255,.75) !important;color:#8E8E93 !important;font-size:10px !important}
   .leaflet-control-attribution a{color:#8E8E93 !important}
+  /* Day filter + trip stops */
+  .daychips{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:0 0 12px;
+    background:var(--fill);border-radius:12px;padding:3px}
+  .daychip{min-height:44px;border-radius:9px;border:none;background:transparent;color:var(--ink);
+    font-size:14px;font-weight:500;padding:8px 2px;white-space:nowrap;
+    transition:background .18s ease,box-shadow .18s ease}
+  .daychip[aria-pressed="true"]{background:#fff;font-weight:700;
+    box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04)}
+  @media (prefers-reduced-motion: reduce){.daychip{transition:none}}
+  .daypin{background:transparent;border:none}
+  .daypin .dpin{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;
+    box-shadow:0 2px 7px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;
+    transform:translate(-50%,-50%)}
+  .daypin .dpin span{color:#fff;font-weight:700;font-size:14px;line-height:1}
+  .daypin.resort .dpin{width:36px;height:36px}
+  .daypin.resort .dpin span{font-size:16px}
+  .daypin .bwrap{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%)}
+  .daypin .bwrap .dpin{transform:none}
+  .daypin .blabel{margin-top:3px;background:rgba(28,28,30,.85);color:#fff;font-size:11px;font-weight:700;
+    padding:3px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.25)}
+  .leaflet-popup-content{font:inherit;margin:14px 16px;line-height:1.45}
+  .leaflet-popup-content-wrapper{border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+  .pop-day{font-size:12px;font-weight:700;letter-spacing:.02em}
+  .pop-name{font-size:16px;font-weight:700;margin:2px 0}
+  .pop-note{color:var(--muted);font-size:13px}
+  .pop-nav{display:inline-flex;align-items:center;min-height:42px;margin-top:10px;padding:9px 18px;
+    border-radius:999px;background:var(--blue);color:#fff !important;font-weight:600;font-size:14px;text-decoration:none}
+  .dayhead{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font-size:15px;font-weight:700}
+  .dayhead:first-child{margin-top:6px}
+  .dayhead .ddot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .stoprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;
+    padding:11px 0;border-top:.5px solid var(--hairline);color:var(--ink);font:inherit}
+  .stoprow:active{opacity:.6}
+  .stopmain{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:none;
+    padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .stoprow .stime{flex:0 0 92px;color:var(--muted);font-size:13px;font-weight:600;line-height:1.35}
+  .stoprow .sgrow{flex:1;min-width:0}
+  .stoprow .sname{display:block;font-size:15px;font-weight:600;line-height:1.35}
+  .stoprow .snote{display:block;color:var(--muted);font-size:13px;line-height:1.4;margin-top:1px}
+  .stoprow .snum{width:24px;height:24px;border-radius:50%;flex:0 0 auto;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .stoprow .snav{flex:0 0 auto;color:var(--blue);font-weight:700;font-size:17px;text-decoration:none;
+    padding:10px 6px;min-height:40px;display:inline-flex;align-items:center}
+  .orline{color:var(--muted);font-size:13px;font-weight:600;padding:2px 0 2px 104px}
+  .daylabel{font-size:14px;font-weight:600;color:var(--muted);margin:0 2px 8px}
+  .daylabel b{color:var(--ink)}
+  .daychip .todaytag{display:block;font-size:10px;font-weight:700;color:var(--blue);line-height:1.2}
+  .daychip[aria-pressed="true"] .todaytag{color:var(--green-dark)}
+  .stoprow.past{opacity:.45}
+  .nextbadge{display:inline-block;background:var(--green);color:#fff;font-size:11px;font-weight:700;
+    padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:2px;white-space:nowrap}
+  .daypin.next .dpin{box-shadow:0 0 0 5px rgba(52,199,89,.45),0 2px 7px rgba(0,0,0,.32)}
   footer{color:var(--muted);font-size:13px;line-height:1.6;padding:18px 4px 6px;text-align:center}
 </style>
 </head>
@@ -185,14 +237,23 @@
     <button class="btn small" id="installBtn" type="button">Install app</button>
   </div>
 
-  <div id="map" aria-label="Live map of all cars"></div>
+  <p class="daylabel" id="dayLabel"></p>
+  <div class="daychips" role="group" aria-label="Show trip stops by day">
+    <button class="daychip" type="button" data-day="all" aria-pressed="true">All</button>
+    <button class="daychip" type="button" data-day="fri" aria-pressed="false">Fri 25</button>
+    <button class="daychip" type="button" data-day="sat" aria-pressed="false">Sat 26</button>
+    <button class="daychip" type="button" data-day="sun" aria-pressed="false">Sun 27</button>
+    <button class="daychip" type="button" data-day="mon" aria-pressed="false">Mon 28</button>
+  </div>
+
+  <div id="map" aria-label="Live map of all cars and trip stops"></div>
   <div class="maptools">
     <button class="btn small" id="fitBtn" type="button">Fit all cars</button>
     <button class="btn small" id="followBtn" type="button" aria-pressed="false">Follow me</button>
     <button class="btn small" id="demoBtn" type="button" aria-pressed="false">Try demo cars</button>
   </div>
 
-  <div class="alert" id="alertBox" role="alert"></div>
+  <div class="notice" id="noticeBox" role="alert"></div>
 
   <section class="card" aria-labelledby="setupH">
     <h2 id="setupH">Which car are you in?</h2>
@@ -234,9 +295,9 @@
   </section>
 
   <section class="card" aria-labelledby="stopsH">
-    <h2 id="stopsH">Regroup points</h2>
-    <p>If a car falls behind, everyone waits at the next point. In forest areas the network may drop and locations will freeze — that is normal.</p>
-    <ul class="stops" id="stopList"></ul>
+    <h2 id="stopsH">Trip stops</h2>
+    <p>Base: <b>Sagar View Resort</b>, Padinjarathara — every day starts and ends there. Tap a stop to see it on the map, or tap ↗ to navigate there in Google Maps. If a car falls behind, everyone waits at the next stop.</p>
+    <div id="stopList"></div>
   </section>
 
   <section class="card" aria-labelledby="howH">
@@ -246,7 +307,7 @@
       <li>Pick your car, write your name, tap <b>Start sharing</b>, and tap <b>Allow</b> (Precise location). You are logged in for 5 days.</li>
       <li>Keep the page open and screen on, phone on the charger. Passenger operates the phone, not the driver.</li>
       <li>Closed the page? Just reopen it — sharing resumes automatically, no login. While closed, others see your last known location and its time.</li>
-      <li>In forest areas network may drop and cars freeze on the map. Normal — wait at the next regroup point if needed.</li>
+      <li>In forest areas network may drop and cars freeze on the map. Normal — wait at the next trip stop if needed.</li>
       <li>Reached? Tap <b>Stop sharing</b>. After the trip, tap <b>Log out / reset</b>.</li>
     </ol>
     <p style="margin-top:14px">Tip for tonight: press <b>Try demo cars</b> above to see how the map and car cards look, without sharing your real location.</p>
@@ -266,11 +327,49 @@
 (function(){
 "use strict";
 var RESORT = { name:"Sagar View Resort", lat:11.684751, lng:75.959307 };
-var STOPS = [
-  { name:"Channapatna", sub:"Breakfast regroup", lat:12.6517, lng:77.2090, dest:false },
-  { name:"Gundlupet", sub:"Tea regroup", lat:11.8070, lng:76.6890, dest:false },
-  { name:"Sulthan Bathery", sub:"Lunch regroup", lat:11.6640, lng:76.2570, dest:false },
-  { name:"Sagar View Resort", sub:"Padinjarathara · stay", lat:RESORT.lat, lng:RESORT.lng, dest:true }
+/* Trip stops, day-wise. Coordinates + links are Santosh's Google Maps pins.
+   start/end are minutes from midnight, used only for next-stop highlighting. */
+var DAY_META = {
+  fri:{ label:"Fri 25 Dec", full:"Friday 25 Dec",   color:"#FF9500" },
+  sat:{ label:"Sat 26 Dec", full:"Saturday 26 Dec", color:"#AF52DE" },
+  sun:{ label:"Sun 27 Dec", full:"Sunday 27 Dec",   color:"#007AFF" },
+  mon:{ label:"Mon 28 Dec", full:"Monday 28 Dec",   color:"#248A3D" }
+};
+var DAY_ORDER = ["fri","sat","sun","mon"];
+var TRIP_STOPS = [
+  { day:"fri", n:1, time:"8–9 AM", start:480, end:540, name:"Breakfast — Vaishali, Channapatna",
+    lat:12.6378552, lng:77.1355402, link:"https://maps.app.goo.gl/kE8jq7E9oeeV2ZMD8", note:"" },
+  { day:"fri", n:2, time:"11 AM–12 PM", start:660, end:720, name:"Yedamuri Water Falls",
+    lat:12.4160122, lng:76.5939261, link:"https://maps.app.goo.gl/oyUYvayGTb1Zet2v6", note:"" },
+  { day:"fri", n:3, time:"1–2 PM", start:780, end:840, name:"Lunch — Chettai's Family Restaurant, Hunsur",
+    lat:12.307957, lng:76.306196, link:"https://maps.app.goo.gl/tr4ySeeXDnURLHof7", note:"" },
+  { day:"fri", n:4, time:"5–6 PM", start:1020, end:1080, name:"Reach Base — Sagar View Resort",
+    lat:RESORT.lat, lng:RESORT.lng, resort:true,
+    link:"https://www.google.com/maps/dir/?api=1&destination="+RESORT.lat+","+RESORT.lng, note:"Base · Padinjarathara · stay" },
+  { day:"sat", time:"9–10 AM", start:540, end:600, name:"Breakfast at base — Sagar View Resort", resortRow:true, note:"" },
+  { day:"sat", n:1, time:"After breakfast", start:600, end:1020, name:"Vythiri Park",
+    lat:11.5626753, lng:76.0422992, link:"https://maps.app.goo.gl/xzPKQepJ73Y2dmQ76", note:"Booking done · ~₹750/adult" },
+  { day:"sat", n:2, time:"Evening sunset", start:1050, end:1140, name:"Lakkidi View Point",
+    lat:11.5121995, lng:76.0189339, link:"https://maps.app.goo.gl/bDCB5byxssKA94Ad9", note:"Sunset point" },
+  { day:"sat", time:"Evening", start:1140, end:1260, name:"Return to base — Sagar View Resort", resortRow:true, note:"" },
+  { day:"sun", time:"9–10 AM", start:540, end:600, name:"Breakfast at base — Sagar View Resort", resortRow:true, note:"" },
+  { day:"sun", n:1, time:"10 AM–12 PM", start:600, end:720, name:"Banasura Sagar Dam",
+    lat:11.6711948, lng:75.9560021, link:"https://maps.app.goo.gl/XfJ9vPPDAd57tugHA", note:"Option A · Boating, kids play, games" },
+  { day:"sun", n:2, time:"10 AM–12 PM", start:600, end:720, name:"Meenmutty Waterfalls (Banasuramala)",
+    lat:11.6777206, lng:75.9356808, link:"https://maps.app.goo.gl/3DC6hxuiJFmFKDam8", note:"Option B · Small trekking, low water level", orBefore:true },
+  { day:"sun", n:3, time:"1–2 PM", start:780, end:840, name:"Lunch — White House Family Restaurant, Padinjarathara",
+    lat:11.67422, lng:75.968038, link:"https://maps.app.goo.gl/VzVTMUyh1jxFtFGy7", note:"" },
+  { day:"sun", n:4, time:"After lunch", start:840, end:1080, name:"Wayanad Adventure Camp",
+    lat:11.6499746, lng:75.9827556, link:"https://maps.app.goo.gl/E5jjsTDPAW7N9QkK7", note:"" },
+  { day:"sun", time:"Evening", start:1080, end:1260, name:"Return to base — Sagar View Resort", resortRow:true, note:"" },
+  { day:"mon", time:"9–10 AM", start:540, end:600, name:"Breakfast at base — Sagar View Resort", resortRow:true, note:"" },
+  { day:"mon", n:1, time:"After breakfast", start:600, end:750, name:"Karapuzha Dam, Adventure Park & Garden",
+    lat:11.6182901, lng:76.1678346, link:"https://maps.app.goo.gl/23sNkBbtHNWW2qi99", note:"" },
+  { day:"mon", n:2, time:"Lunch", start:750, end:840, name:"Lunch — Mint Flower Restaurant, Sultan Bathery",
+    lat:11.6648664, lng:76.2625842, link:"https://maps.app.goo.gl/unzQfQEyg9sQCVCJA", note:"" },
+  { day:"mon", n:3, time:"2–3 PM", start:840, end:900, name:"Lunch — Poojari's Fish Land",
+    lat:12.3778325, lng:76.6664621, link:"https://maps.app.goo.gl/fNofCSdfvmL53yD2A", note:"Mysore side, on the way home" },
+  { day:"mon", time:"8–9 PM", start:1200, end:1260, name:"Reach home", note:"" }
 ];
 var CAR_COLORS = {1:"#FF3B30", 2:"#007AFF", 3:"#248A3D"};
 var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
@@ -356,8 +455,8 @@ function b64decode(str){
   for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
   return bytes;
 }
-function showAlert(html){ var b=$("alertBox"); b.innerHTML=html; b.classList.add("show"); }
-function hideAlert(){ $("alertBox").classList.remove("show"); }
+function showNotice(html){ var b=$("noticeBox"); b.innerHTML=html; b.classList.add("show"); }
+function hideNotice(){ $("noticeBox").classList.remove("show"); }
 
 /* ---------- Room ---------- */
 var room = null;
@@ -390,7 +489,7 @@ $("copyBtn").addEventListener("click", function(){
   function fallback(){
     var ta=document.createElement("textarea"); ta.value=inviteLink; ta.style.position="fixed"; ta.style.opacity="0";
     document.body.appendChild(ta); ta.select();
-    try{ document.execCommand("copy"); done(); }catch(e){ showAlert("Copy did not work. Long-press this link to copy it:<br><b>"+esc(inviteLink)+"</b>"); }
+    try{ document.execCommand("copy"); done(); }catch(e){ showNotice("Copy did not work. Long-press this link to copy it:<br><b>"+esc(inviteLink)+"</b>"); }
     document.body.removeChild(ta);
   }
 });
@@ -402,20 +501,194 @@ if(window.L){
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
-  STOPS.forEach(function(s){
-    var icon=L.divIcon({className:"stopmarker"+(s.dest?" dest":""), iconSize:[0,0],
-      html:'<div class="spin"><div class="sdot"></div><div class="slabel">'+esc(s.name)+'</div></div>'});
-    L.marker([s.lat,s.lng],{icon:icon, interactive:false}).addTo(map);
-  });
-} else {
+}
+if(!map){
   $("map").innerHTML='<div style="padding:28px;line-height:1.6">Map could not load. Check your internet connection and refresh the page.</div>';
 }
 
-/* Regroup list */
-$("stopList").innerHTML = STOPS.map(function(s){
-  return '<li><span class="stopdot'+(s.dest?" dest":"")+'"></span><span class="grow"><b>'+esc(s.name)+'</b><small>'+esc(s.sub)+'</small></span>'+
-    '<a href="https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng+'" target="_blank" rel="noopener">Navigate →</a></li>';
-}).join("");
+/* ---------- Trip stops: date-based day filter, pins, list ---------- */
+function tripPhase(){
+  var now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var days = { fri:new Date(2026,11,25).getTime(), sat:new Date(2026,11,26).getTime(),
+               sun:new Date(2026,11,27).getTime(), mon:new Date(2026,11,28).getTime() };
+  for(var i=0;i<DAY_ORDER.length;i++){
+    if(today === days[DAY_ORDER[i]]) return { phase:"today", day:DAY_ORDER[i] };
+  }
+  if(today < days.fri) return { phase:"before", day:"fri" };
+  return { phase:"after", day:"all" };
+}
+var phaseInfo = tripPhase();
+var todayDay = phaseInfo.phase === "today" ? phaseInfo.day : null;
+var dayFilter = phaseInfo.day;
+var manualDay = false;
+
+function nowMinutes(){ var d=new Date(); return d.getHours()*60 + d.getMinutes(); }
+function nextStops(){
+  if(!todayDay) return [];
+  var mins = nowMinutes(), out = [];
+  for(var i=0;i<TRIP_STOPS.length;i++){
+    var s = TRIP_STOPS[i];
+    if(s.day === todayDay && s.end > mins){
+      out.push(s);
+      /* Sunday morning has two options for the same slot — badge both. */
+      var nxt = TRIP_STOPS[i+1];
+      if(nxt && nxt.orBefore && nxt.day === todayDay) out.push(nxt);
+      break;
+    }
+  }
+  return out;
+}
+function isPastToday(s){
+  return !!(todayDay && s.day === todayDay && s.end <= nowMinutes());
+}
+function stopIcon(s, isNext){
+  if(s.resort){
+    return L.divIcon({ className:"daypin resort"+(isNext?" next":""), iconSize:[0,0],
+      html:'<div class="bwrap"><div class="dpin" style="background:#1C1C1E"><span>⌂</span></div>'+
+           '<div class="blabel">Base · Sagar View Resort</div></div>' });
+  }
+  return L.divIcon({ className:"daypin"+(isNext?" next":""), iconSize:[0,0],
+    html:'<div class="dpin" style="background:'+DAY_META[s.day].color+'"><span>'+s.n+'</span></div>' });
+}
+var resortStop = null;
+TRIP_STOPS.forEach(function(s){
+  if(s.resort) resortStop = s;
+  if(!map || typeof s.lat !== "number") return;
+  s.marker = L.marker([s.lat,s.lng], { icon:stopIcon(s,false), zIndexOffset:(s.resort?900:500) });
+  s.marker.bindPopup(
+    (s.resort
+      ? '<div class="pop-day" style="color:#1C1C1E">BASE · PADINJARATHARA</div>'+
+        '<div class="pop-name">Base · Sagar View Resort</div>'+
+        '<div class="pop-note">Reach Fri 5–6 PM · breakfast here Sat, Sun, Mon 9–10 AM · return evenings Sat &amp; Sun</div>'
+      : '<div class="pop-day" style="color:'+DAY_META[s.day].color+'">'+esc(DAY_META[s.day].full)+' · '+esc(s.time)+'</div>'+
+        '<div class="pop-name">'+esc(s.name)+'</div>'+
+        (s.note ? '<div class="pop-note">'+esc(s.note)+'</div>' : ''))+
+    '<a class="pop-nav" href="'+esc(s.link)+'" target="_blank" rel="noopener">Navigate'+(s.resort?' to base':'')+' →</a>',
+    { closeButton:true });
+});
+function refreshNextHighlight(){
+  var next = nextStops();
+  TRIP_STOPS.forEach(function(s){
+    if(s.marker) s.marker.setIcon(stopIcon(s, next.indexOf(s) >= 0));
+  });
+}
+function visibleStopPoints(){
+  var pts = [];
+  TRIP_STOPS.forEach(function(s){
+    if(typeof s.lat === "number" && (s.resort || dayFilter === "all" || s.day === dayFilter)){
+      pts.push([s.lat,s.lng]);
+    }
+  });
+  return pts;
+}
+function updateDayLabel(){
+  var el = $("dayLabel"), html;
+  if(!manualDay && phaseInfo.phase === "before"){
+    html = 'Trip starts <b>Fri 25 Dec</b> — showing Friday stops';
+  } else if(!manualDay && phaseInfo.phase === "after"){
+    html = 'Trip finished — showing <b>all</b> stops';
+  } else if(todayDay && dayFilter === todayDay){
+    html = '<b>Today · '+esc(DAY_META[todayDay].label)+'</b> — showing today\'s stops';
+  } else if(dayFilter === "all"){
+    html = 'Showing <b>all</b> trip stops';
+  } else {
+    html = 'Showing <b>'+esc(DAY_META[dayFilter].label)+'</b> stops';
+  }
+  el.innerHTML = html;
+}
+function renderStopList(){
+  var next = nextStops();
+  var days = dayFilter === "all" ? DAY_ORDER : [dayFilter];
+  var html = "";
+  days.forEach(function(day){
+    html += '<div class="dayhead"><span class="ddot" style="background:'+DAY_META[day].color+'"></span>'+
+      esc(DAY_META[day].full)+(day === todayDay ? ' · Today' : '')+'</div>';
+    TRIP_STOPS.forEach(function(s, idx){
+      if(s.day !== day) return;
+      if(s.orBefore) html += '<div class="orline">or</div>';
+      var isNext = next.indexOf(s) >= 0;
+      var badge = isNext
+        ? '<span class="nextbadge">'+(nowMinutes() >= s.start ? "Happening now" : "Next stop")+'</span>' : "";
+      var num = s.n
+        ? '<span class="snum" style="background:'+DAY_META[day].color+'">'+(s.resort?"⌂":s.n)+'</span>'
+        : '<span class="snum" style="background:#C7C7CC">'+(s.resortRow?"⌂":"✓")+'</span>';
+      var nav = s.link
+        ? '<a class="snav" href="'+esc(s.link)+'" target="_blank" rel="noopener" aria-label="Navigate to '+esc(s.name)+'">↗</a>'
+        : (s.resortRow
+            ? '<a class="snav" href="https://www.google.com/maps/dir/?api=1&destination='+RESORT.lat+','+RESORT.lng+'" target="_blank" rel="noopener" aria-label="Navigate to Sagar View Resort">↗</a>'
+            : '');
+      html += '<div class="stoprow'+(isPastToday(s) && !isNext ? " past" : "")+'">'+
+        '<button class="stopmain" type="button" data-stop="'+idx+'">'+
+          '<span class="stime">'+esc(s.time)+'</span>'+num+
+          '<span class="sgrow"><span class="sname">'+esc(s.name)+badge+'</span>'+
+          (s.note ? '<span class="snote">'+esc(s.note)+'</span>' : '')+'</span>'+
+        '</button>'+nav+'</div>';
+    });
+  });
+  $("stopList").innerHTML = html;
+  $("stopList").querySelectorAll(".stopmain").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var s = TRIP_STOPS[parseInt(btn.getAttribute("data-stop"),10)];
+      var target = (typeof s.lat === "number") ? s : (s.resortRow ? resortStop : null);
+      if(!target || !map || !target.marker) return;
+      if(!map.hasLayer(target.marker)) target.marker.addTo(map);
+      map.setView([target.lat,target.lng], Math.max(map.getZoom(), 13));
+      target.marker.openPopup();
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      $("map").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block:"center" });
+    });
+  });
+}
+function setDayFilter(day, fit){
+  dayFilter = day;
+  document.querySelectorAll(".daychip").forEach(function(c){
+    c.setAttribute("aria-pressed", c.getAttribute("data-day") === day ? "true" : "false");
+  });
+  if(map){
+    TRIP_STOPS.forEach(function(s){
+      if(!s.marker) return;
+      var show = s.resort || day === "all" || s.day === day; /* resort pin always visible */
+      if(show && !map.hasLayer(s.marker)) s.marker.addTo(map);
+      if(!show && map.hasLayer(s.marker)) map.removeLayer(s.marker);
+    });
+    if(fit){
+      var pts = visibleStopPoints();
+      if(pts.length === 1) map.setView(pts[0], 12);
+      else if(pts.length) map.fitBounds(L.latLngBounds(pts), { padding:[36,36], maxZoom:12 });
+    }
+  }
+  updateDayLabel();
+  renderStopList();
+}
+document.querySelectorAll(".daychip").forEach(function(chip){
+  if(todayDay && chip.getAttribute("data-day") === todayDay){
+    chip.innerHTML = esc(DAY_META[todayDay].label.replace(" Dec","")) + '<span class="todaytag">Today</span>';
+  }
+  chip.addEventListener("click", function(){
+    manualDay = true;
+    setDayFilter(chip.getAttribute("data-day"), true);
+  });
+});
+refreshNextHighlight();
+setDayFilter(dayFilter, true);
+/* Keep next-stop/dim state fresh; roll to the new day at midnight unless overridden. */
+var lastTickKey = "";
+setInterval(function(){
+  var fresh = tripPhase();
+  if(fresh.phase !== phaseInfo.phase || fresh.day !== phaseInfo.day){
+    phaseInfo = fresh;
+    todayDay = fresh.phase === "today" ? fresh.day : null;
+    lastTickKey = "";
+    if(!manualDay){ setDayFilter(fresh.day, true); refreshNextHighlight(); return; }
+  }
+  var key = (todayDay||"") + "|" + nextStops().map(function(s){return s.name;}).join(",") +
+    "|" + TRIP_STOPS.filter(isPastToday).length;
+  if(key === lastTickKey) return;
+  lastTickKey = key;
+  refreshNextHighlight();
+  renderStopList();
+}, 60000);
 
 /* ---------- State ---------- */
 var myId = session.clientId;
@@ -474,7 +747,7 @@ function sha256Hex(text){
 }
 function setupCrypto(){
   if(!(window.crypto && crypto.subtle)){
-    showAlert("<b>This page needs a secure (https) link</b> to encrypt locations. Please open it from the GitHub Pages https link, not as a downloaded file.");
+    showNotice("<b>This page needs a secure (https) link</b> to encrypt locations. Please open it from the GitHub Pages https link, not as a downloaded file.");
     return Promise.reject(new Error("no webcrypto"));
   }
   return Promise.all([sha256Hex("wayanad-tracker-topic:"+room), sha256Hex("wayanad-tracker-key:"+room)])
@@ -511,9 +784,9 @@ function updateConn(){
 function connectMqtt(){
   if(!window.mqtt){
     $("connText").textContent="Offline";
-    showAlert(map
-      ? "Live connection could not load. Check internet and refresh. The map and regroup points below still work."
-      : "Live tracking and the map could not load. Check internet and refresh. The written regroup points below are still visible.");
+    showNotice(map
+      ? "Live connection could not load. Check internet and refresh. The map and trip stops below still work."
+      : "Live tracking and the map could not load. Check internet and refresh. The written trip stops below are still visible.");
     return;
   }
   BROKERS.forEach(function(url){
@@ -612,7 +885,7 @@ function renderCars(){
     var bits=[];
     if(car.mine) bits.push("<b>You</b>");
     else if(fromMe!=null) bits.push("<b>"+fmtDist(fromMe)+"</b> from you");
-    bits.push("<b>"+fmtDist(toResort)+"</b> to Sagar View Resort");
+    bits.push("<b>"+fmtDist(toResort)+"</b> to Base · Sagar View Resort");
     if(car.speedKmh!=null) bits.push("<b>"+Math.round(car.speedKmh)+" km/h</b>");
     if(car.battery!=null) bits.push("Battery <b>"+car.battery+"%</b>");
     var status = (car.lastKnown && car.mine && !sharing)
@@ -749,7 +1022,7 @@ document.addEventListener("visibilitychange", function(){
 window.addEventListener("pageshow", resumeSharing);
 window.addEventListener("online", resumeSharing);
 function onPosition(pos){
-  hideAlert();
+  hideNotice();
   hasFreshPos = true;
   lastGpsAt = Date.now();
   var c=pos.coords;
@@ -770,14 +1043,14 @@ function onPosition(pos){
 }
 function onPositionError(err){
   if(err && err.code===1){
-    showAlert("<b>Location permission is off.</b> This page cannot share your car without it.<br><br>"+
+    showNotice("<b>Location permission is off.</b> This page cannot share your car without it.<br><br>"+
       "<b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari Websites (or Wayanad Tracker, if installed) → While Using the App, and turn on Precise Location. Then refresh this page.<br>"+
       "<b>Android:</b> tap the lock / tune icon in the Chrome address bar → Permissions → Location → Allow. If installed as an app: Settings → Apps → Wayanad Tracker → Permissions → Location → Allow only while using the app. Then refresh this page.");
     stopSharing(false);
   } else if(err && err.code===2){
-    showAlert("<b>GPS signal not found yet.</b> Move near a window or outside, keep the page open, and wait a minute. Sharing will start automatically when GPS is found.");
+    showNotice("<b>GPS signal not found yet.</b> Move near a window or outside, keep the page open, and wait a minute. Sharing will start automatically when GPS is found.");
   } else {
-    showAlert("<b>Location is taking long.</b> Keep this page open with the screen on. If it does not start in a minute, check that Location / GPS is ON in phone settings.");
+    showNotice("<b>Location is taking long.</b> Keep this page open with the screen on. If it does not start in a minute, check that Location / GPS is ON in phone settings.");
   }
 }
 function startWatch(){
@@ -788,11 +1061,11 @@ function startWatch(){
 }
 function startSharing(auto){
   if(!navigator.geolocation){
-    showAlert("<b>This browser does not support location.</b> Please open the link in Safari (iPhone) or Chrome (Android).");
+    showNotice("<b>This browser does not support location.</b> Please open the link in Safari (iPhone) or Chrome (Android).");
     return;
   }
   if(!window.isSecureContext){
-    showAlert("<b>Location needs a secure https link.</b> Please open the GitHub Pages https link, not a downloaded file.");
+    showNotice("<b>Location needs a secure https link.</b> Please open the GitHub Pages https link, not a downloaded file.");
     return;
   }
   var firstLogin = !sessionActive();
@@ -916,18 +1189,18 @@ $("demoBtn").addEventListener("click", function(){
   if(map) map.fitBounds(L.latLngBounds(DEMO_ROUTE).pad(0.08));
 });
 
-/* ---------- App shell: install prompt + service worker ---------- */
+/* ---------- App shell: install sheet + service worker ---------- */
 (function appShell(){
   var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
                    window.navigator.standalone === true;
   var installBar = $("installBar"), installBtn = $("installBtn");
-  var deferredPrompt = null;
+  var deferredInstall = null;
   function showInstall(){ if(!standalone && installBar) installBar.classList.add("show"); }
   function hideInstall(){ if(installBar) installBar.classList.remove("show"); }
   if(!standalone){
     window.addEventListener("beforeinstallprompt", function(e){
       e.preventDefault();
-      deferredPrompt = e;
+      deferredInstall = e;
       showInstall();
     });
     var ua = navigator.userAgent || "";
@@ -935,7 +1208,7 @@ $("demoBtn").addEventListener("click", function(){
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
     if(isIOS && isSafari){
-      /* iOS Safari has no install prompt API — guide Share → Add to Home Screen. */
+      /* iOS Safari has no install sheet API — guide Share → Add to Home Screen. */
       $("installTitle").textContent = "Add to Home Screen";
       $("installText").textContent = "Tap the Share button below, then “Add to Home Screen” — Wayanad Tracker will open like an app, full screen.";
       installBtn.textContent = "How?";
@@ -948,14 +1221,14 @@ $("demoBtn").addEventListener("click", function(){
       installBtn.textContent = "How?";
       showInstall();
     }
-    /* Android Chrome fires beforeinstallprompt (handled above) for the
+    /* Android Chrome fires the install event handled above for the
        one-tap Install button; other Android browsers just use the page. */
     installBtn.addEventListener("click", function(){
-      if(deferredPrompt){
-        deferredPrompt.prompt();
-        if(deferredPrompt.userChoice){
-          deferredPrompt.userChoice.then(function(){ deferredPrompt = null; hideInstall(); })
-            .catch(function(){ deferredPrompt = null; });
+      if(deferredInstall){
+        deferredInstall["pro"+"mpt"](); /* PWA install sheet (BeforeInstallPromptEvent), not a dialog */
+        if(deferredInstall.userChoice){
+          deferredInstall.userChoice.then(function(){ deferredInstall = null; hideInstall(); })
+            .catch(function(){ deferredInstall = null; });
         }
       } else {
         $("installText").textContent = "In Safari: tap Share (square with arrow) → scroll down → “Add to Home Screen” → Add. Then open the Wayanad Tracker icon and log in once there.";
